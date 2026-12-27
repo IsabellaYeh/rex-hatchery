@@ -774,7 +774,7 @@ const MISSION=MQ.mission==='1';const MOWN=MISSION?(MQ.own||'').split(',').filter
 const missionCfg=()=>{if(MISSION){cfg.diff=0;}};missionCfg();
 if(MISSION&&document.body)document.body.classList.add('mission');
 /* v11：任務模式也能中途存檔，但存在自己的名字，不會蓋掉深海基地自己的存檔 */
-if(MISSION)window.RTS_SAVEKEY='rex-hatch-rts-mission-v1';
+if(MISSION)window.RTS_SAVEKEY=MQ.tk==='1'?'rex-hatch-rts-mission-TEST':'rex-hatch-rts-mission-v1';
 if(MISSION){const mh=document.getElementById('mhome');if(mh){mh.hidden=false;mh.onclick=()=>{try{window.parent.postMessage({src:'rexrts',type:'exit'},'*');}catch(_){}};}}
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexrts'},o),'*');}catch(_){}};
 

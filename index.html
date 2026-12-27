@@ -349,7 +349,8 @@ s05_little_ancient:'data:image/webp;base64,UklGRtaiAABXRUJQVlA4WAoAAAAQAAAABwIAq
    原創的城市規劃玩法：劃住宅區、珊瑚農場、龍巢區，拉洋流路接到研究站大門，居民自己搬進來；沒有會把城毀掉的災難 */
 (function(root){
 'use strict';
-const COLS=14,ROWS=10,GATE={x:0,y:5};
+const COLS=24,ROWS=24,GATE={x:5,y:12}; // 2.5D 版：24×24。舊的 14×10 城讀進來會放在中間（往右 5、往下 7），研究站大門剛好在同一格
+const OLD_C=14,OLD_R=10,OFF_X=5,OFF_Y=7;
 // 格子種類：. 空地、G 研究站大門、r 洋流路、h 住宅區、f 珊瑚農場、n 龍巢區、p 海草公園、l 水母路燈、s 海洋學校、y 泡泡遊樂場
 const T={
  r:{n:'洋流路',i:'〰️',cost:5,paint:true,tip:'把房子連到研究站大門，居民才進得來'},
@@ -401,7 +402,10 @@ function tapEvent(c,x,y){if(!c.ev||c.ev.x!==x||c.ev.y!==y)return null;const k=c.
 function pearlsPerMin(c){return Math.min(10,Math.floor(((c&&c.pop)|0)/20));}
 // 存檔：格子和等級各變成一串字
 function save(c){return {v:1,g:c.g.join(''),lv:c.lv.join(''),shells:Math.round(c.shells),t:Math.round(c.t),ms:Object.assign({},c.ms),pop:c.pop,happy:c.happy};}
-function load(o){try{if(!o||o.v!==1||typeof o.g!=='string'||o.g.length!==COLS*ROWS||typeof o.lv!=='string'||o.lv.length!==COLS*ROWS)return null;
+function grow(o){// 舊的 14×10 存檔：搬到新地圖中間
+ if(!o||typeof o.g!=='string'||typeof o.lv!=='string'||o.g.length!==OLD_C*OLD_R||o.lv.length!==OLD_C*OLD_R)return o;const g=Array(COLS*ROWS).fill('.'),lv=Array(COLS*ROWS).fill('0');
+ for(let y=0;y<OLD_R;y++)for(let x=0;x<OLD_C;x++){const j=(y+OFF_Y)*COLS+x+OFF_X;g[j]=o.g[y*OLD_C+x];lv[j]=o.lv[y*OLD_C+x];}return Object.assign({},o,{g:g.join(''),lv:lv.join('')});}
+function load(o){try{o=grow(o);if(!o||o.v!==1||typeof o.g!=='string'||o.g.length!==COLS*ROWS||typeof o.lv!=='string'||o.lv.length!==COLS*ROWS)return null;
  const c=newCity();for(let i=0;i<COLS*ROWS;i++){const k=o.g[i];c.g[i]=(k==='G'||T[k])?k:'.';const l=+o.lv[i];c.lv[i]=c.g[i]==='h'?Math.max(0,Math.min(3,l|0)):c.g[i]==='f'?Math.min(1,l|0):0;}
  c.g[idx(GATE.x,GATE.y)]='G';for(let i=0;i<COLS*ROWS;i++)if(c.g[i]==='G'&&i!==idx(GATE.x,GATE.y))c.g[i]='.';
  c.shells=Math.max(0,Math.min(99999,+o.shells||0));c.t=Math.max(0,+o.t||0);for(const m of MS)if(o.ms&&o.ms[m.k])c.ms[m.k]=1;stats(c);for(const m of MS)if(c.pop>=m.pop)c.ms[m.k]=1;return c;}catch(_){return null;}}
@@ -616,6 +620,10 @@ const stn=S=>S.station|0;
 const krillMax=S=>stn(S)>=2?12:KRILL_MAX;
 const elRegen=(S,e)=>EL_REGEN[e]*(stn(S)>=4?.7:1);
 const starTotal=S=>KINDS.reduce((a,k)=>{const d=S.dragons.find(q=>q.k===k);return a+(d?d.stars:0);},0);
+// v12（使用者：多的元素沒作用）研究站的元素換珍珠機：3 個一樣的元素換 5 顆珍珠，換不換由孩子決定。稀有的星星元素不收
+const TRADE_IN=3,TRADE_OUT=5,TRADE_ELS=['water','light','dark','rock','metal'];
+function canTrade(S,e){if(!TRADE_ELS.includes(e))return '這個不能換';if((S.el[e]|0)<TRADE_IN)return '要 '+TRADE_IN+' 個才能換';return '';}
+function trade(S,e){const w=canTrade(S,e);if(w)return w;S.el[e]-=TRADE_IN;S.pearls+=TRADE_OUT;S.stats.trade=(S.stats.trade|0)+1;emit(S,{t:'trade',e});return '';}
 function canBuild(S){if(stn(S)>=STATION.length)return '全部蓋好了';if(S.pearls<STATION[stn(S)].p)return '珍珠不夠';return '';}
 function build(S){const w=canBuild(S);if(w)return w;S.pearls-=STATION[stn(S)].p;S.station=stn(S)+1;emit(S,{t:'build',n:S.station,id:STATION[S.station-1].id});
  if(S.station===STATION.length&&!S.party){S.party=true;emit(S,{t:'party'});}return '';}
@@ -734,7 +742,7 @@ function load(str){try{const o=JSON.parse(str);if(!o||o.v!==1||!Array.isArray(o.
 // 第 3 個孵化器換成「一鍵收泡泡」：舊存檔的第 3 格蛋搬到空格，沒有空格就直接孵出來，珍珠退回
 if(o.incN>2){const g=o.inc[2];o.inc.length=2;o.incN=2;o.pearls+=50;if(g){const j=o.inc.findIndex(x=>!x);if(j>=0)o.inc[j]=g;else{o.inc.push(Object.assign(g,{left:0}));o.incN=3;o._fix=true;}}}if(o._fix)fixInc(o);return o;}catch(_){return null;}}
 
-const API={canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
+const API={TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
  STATION,ALL_STARS,stn,krillMax,elRegen,starTotal,canBuild,build,newGame,tick,result,pickEl,unslot,canMix,mix,tapEgg,hatch,canFeed,feed,pop,tapLambo,canBuyInc,buyInc,canBuyDeco,buyDeco,moveDeco,
  nFound,starOn,elUnlocked,freeInc,dragon,hint,save,load,recipeKey:key,RECIPE,pearlEvery};
 G.HATCH=API;if(typeof module!=='undefined')module.exports=API;
@@ -984,6 +992,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   h+=`<h2>🏠 擴建研究站 ${n}/${H.STATION.length}</h2><p class="story">用 🫧 珍珠一步一步把研究站蓋大，每一步都有幫助。</p>
   ${H.STATION.map((x,i)=>{const done=i<n,next=i===n,why=next?H.canBuild(S):'';return `<div class="st${done?' done':next?'':' lock'}"><canvas width="112" height="112" data-stp="${i}"></canvas><div><b>${x.n}</b><small>${x.perk}</small></div>${done?'<span style="font-size:24px">✅</span>':next?`<button class="big${why?' no':''}" data-act="build">${x.p} 🫧</button>`:`<span>🔒 ${x.p} 🫧</span>`}</div>`;}).join('')}
   <div class="why" id="bwhy">${n<H.STATION.length&&H.canBuild(S)?'還要 '+(H.STATION[n].p-S.pearls)+' 顆 🫧 珍珠':''}</div>
+  <h2 style="font-size:20px;margin-top:10px">🔄 元素換珍珠機</h2><p class="story">元素太多用不完嗎？${H.TRADE_IN} 個一樣的元素可以換 ${H.TRADE_OUT} 顆 🫧 珍珠。</p><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${H.TRADE_ELS.map(e=>{const E=H.EL[e],w=H.canTrade(S,e);return `<button class="big${w?' no':''}" data-tr="${e}" style="min-width:128px">${E.i}×${H.TRADE_IN} → 🫧${H.TRADE_OUT}<br><small>有 ${S.el[e]|0} 個</small></button>`;}).join('')}</div><div class="why" id="twhy"></div>
   <h2 style="font-size:20px;margin-top:10px">⭐ 龍之星 ${st}/${H.ALL_STARS}</h2><div class="track" style="--p:${(st/H.ALL_STARS).toFixed(3)}"><i></i></div><p class="story">再孵到一樣的龍，牠就多一顆星，每條龍最多 3 顆。</p>`;}
  else if(m.kind==='race'){const why=H.canRace(S),R0=S.race||{};
   {const cw=H.canCity(S),cp=S.city?S.city.pop||0:0;h+=`<h2>🏙️ 海底城</h2><p class="story">在研究站外面規劃一座海底城：拉洋流路、劃住宅區和珊瑚農場，居民會自己搬進來。城越大，每分鐘送的珍珠越多。</p>${cw?`<p class="rcbig">🔒</p><p class="story" style="font-size:18px;font-weight:800">${cw}</p>`:`<button class="big" data-act="city">🏙️ ${S.city?'回到海底城':'開始蓋海底城'}</button><p class="story">人口 ${cp}・每分鐘送 ${H.cityPerMin(S)} 顆珍珠</p>`}<hr style="border:0;border-top:2px solid rgba(255,255,255,.15);margin:14px 0">`;}
@@ -1038,7 +1047,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v11（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v13（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
@@ -1069,7 +1078,7 @@ mod.addEventListener('click',ev=>{audio();const t=ev.target&&ev.target.closest&&
  if(a.race&&H.D[a.race]){goRace(a.race);return;}
  if(a.sh&&H.D[a.sh]){if(!H.canShoot(S))goMission({type:'shoot',ride:a.sh},'shoot.html#mission=1&ride='+a.sh+'&diff=0');return;}
  if(a.sn&&H.D[a.sn]){if(!H.canSnake(S))goMission({type:'snake',ride:a.sn},'snake.html#mission=1&ride='+a.sn);return;}
- if(a.act==='city'){if(!H.canCity(S))goMission({type:'city'},'city.html#mission=1');return;}
+ if(a.act==='city'){if(!H.canCity(S))goMission({type:'city'},'city25.html#mission=1');return;}
  if(a.act==='eggs'){if(!H.canEggs(S))goMission({type:'eggs'},'eggs.html#mission=1');return;}
  if(a.br&&H.D[a.br]){if(!H.canBrawl(S)){const foe=H.brawlFoe(S,a.br);if(foe)goMission({type:'brawl',ride:a.br,foe},'brawl.html#mission=1&p='+a.br+'&o='+foe);}return;}
  if(a.bu&&H.D[a.bu]){if(!H.canBub(S))goMission({type:'bub',ride:a.bu},'bubble-v4.html#mission=1&ride='+a.bu);return;}
@@ -1083,6 +1092,7 @@ mod.addEventListener('click',ev=>{audio();const t=ev.target&&ev.target.closest&&
  if(a.act==='sea'){if(!H.canSea(S))goMission({type:'sea'},'explore.html#mission=1&found='+H.SEA.filter(c=>S.sea&&S.sea.found[c.id]).map(c=>c.id).join(','));return;}
  if(a.lv!=null&&modal){modal.lv=Math.max(0,Math.min(3,+a.lv));renderModal();return;}
  if(a.lg&&H.D[a.lg]&&modal){goLeague(a.lg,H.LEAGUE[modal.lv]);return;}
+ if(a.tr){const w=H.trade(S,a.tr);if(w){SFX.no();const e=$('twhy');if(e)e.textContent=H.EL[a.tr]?H.EL[a.tr].n+'：'+w:w;}else{SFX.grow();renderModal();toast('🔄 換到 '+H.TRADE_OUT+' 顆 🫧 珍珠！');}return;}
  if(a.act==='build'){const w=H.build(S);if(w){SFX.no();const e=$('bwhy');if(e)e.textContent=w==='珍珠不夠'?'還要 '+(H.STATION[H.stn(S)].p-S.pearls)+' 顆 🫧 珍珠':w;}else{SFX.grow();renderModal();}return;}
  if(a.deco){const w=H.buyDeco(S,a.deco);if(w){SFX.no();const e=$('swhy');if(e)e.textContent=w;}else{SFX.buy();close();toast('🪸 放好了！可以拖拖看');}return;}});
 // ---------- 面板按鈕 ----------
@@ -1181,7 +1191,7 @@ window.__hatchTest={cloud:()=>({state:cloudState,path:cloudPath,pend:!!cloudPend
 })();
 
 </script>
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v11 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v13 web</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
