@@ -111,7 +111,7 @@ button.chip{background:rgba(20,70,130,.85)}
 #raceov{position:fixed;inset:0;z-index:20;background:#04244a}
 #raceov[hidden]{display:none}
 #racef{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-#racex{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:2;min-height:44px;padding:4px 14px;border-radius:14px;background:rgba(3,18,46,.8);border:2px solid var(--line);font-weight:800;font-size:15px}
+#racex{position:absolute;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));z-index:2;min-height:40px;padding:2px 12px;opacity:.85;border-radius:14px;background:rgba(3,18,46,.8);border:2px solid var(--line);font-weight:800;font-size:15px}
 #racb.lock{opacity:.55}
 .rpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
 .rp{border-radius:14px;background:var(--card);border:2px solid var(--line);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;min-height:96px}
@@ -1038,7 +1038,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v10（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v11（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
@@ -1072,14 +1072,14 @@ mod.addEventListener('click',ev=>{audio();const t=ev.target&&ev.target.closest&&
  if(a.act==='city'){if(!H.canCity(S))goMission({type:'city'},'city.html#mission=1');return;}
  if(a.act==='eggs'){if(!H.canEggs(S))goMission({type:'eggs'},'eggs.html#mission=1');return;}
  if(a.br&&H.D[a.br]){if(!H.canBrawl(S)){const foe=H.brawlFoe(S,a.br);if(foe)goMission({type:'brawl',ride:a.br,foe},'brawl.html#mission=1&p='+a.br+'&o='+foe);}return;}
- if(a.bu&&H.D[a.bu]){if(!H.canBub(S))goMission({type:'bub',ride:a.bu},'bubble-v3.html#mission=1&ride='+a.bu);return;}
+ if(a.bu&&H.D[a.bu]){if(!H.canBub(S))goMission({type:'bub',ride:a.bu},'bubble-v4.html#mission=1&ride='+a.bu);return;}
  if(a.act==='backup')return open('backup');
  if(a.act==='bcopy'){const t=$('bcode'),msg=$('bmsg');const code=backupCode();try{navigator.clipboard.writeText(code).then(()=>{if(msg)msg.textContent='複製好了！記得貼到安全的地方存起來';},()=>{if(t&&t.select)t.select();if(msg)msg.textContent='沒辦法自動複製，請長按上面的字自己複製';});}catch(_){if(t&&t.select)t.select();if(msg)msg.textContent='沒辦法自動複製，請長按上面的字自己複製';}return;}
  if(a.act==='bload'){const inp=$('bin'),txt=(inp&&inp.value!=null?inp.value:modal.pend)||'';const r=readBackup(txt);
   if(!r){modal.confirm=false;modal.err='這個備份碼讀不出來，現在的進度沒有改變';modal.pend=txt;renderModal();const i2=$('bin');if(i2)i2.value=txt;return;}
   if(!modal.confirm){modal.confirm=true;modal.err='';modal.pend=txt;renderModal();const i2=$('bin');if(i2)i2.value=txt;return;}
   S=r.s;for(const k in look)delete look[k];fx.length=0;lastPanel='';try{for(const k in r.extra)localStorage.setItem(k,r.extra[k]);}catch(_){}store();close();toast('💾 存檔讀回來了！');return;}
- if(a.act==='rts'){if(!H.canRts(S))goMission({type:'rts'},'rts-v7.html#mission=1&own='+H.rtsOwn(S).join(','));return;}
+ if(a.act==='rts'){if(!H.canRts(S))goMission({type:'rts'},'rts-v11.html#mission=1&own='+H.rtsOwn(S).join(','));return;}
  if(a.act==='sea'){if(!H.canSea(S))goMission({type:'sea'},'explore.html#mission=1&found='+H.SEA.filter(c=>S.sea&&S.sea.found[c.id]).map(c=>c.id).join(','));return;}
  if(a.lv!=null&&modal){modal.lv=Math.max(0,Math.min(3,+a.lv));renderModal();return;}
  if(a.lg&&H.D[a.lg]&&modal){goLeague(a.lg,H.LEAGUE[modal.lv]);return;}
@@ -1102,7 +1102,8 @@ $('racb').addEventListener('click',()=>{audio();open('race');});
 let racing=null,pending=null,cityDirty=false;
 function goRace(k){goMission({type:'race',k},'race.html#mission='+k+'&diff='+H.raceDiff(S));}
 function goLeague(hero,boss){if(H.canLeague(S)||!H.leagueHeroes(S).includes(hero))return;const ally=H.leagueAlly(S,hero,boss);goMission({type:'league',hero,boss},'boss.html#mission='+hero+'&ally='+ally+'&boss='+boss+'&won='+(S.league?S.league.won:0)+'&diff=0');}
-function goMission(r,url){close();racing=r;$('raceov').hidden=false;$('racef').src=url;try{if(AC)AC.suspend();}catch(_){}}
+function goMission(r,url){close();racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
+$('racef').src=url;try{if(AC)AC.suspend();}catch(_){}}
 function endRace(){if(!racing)return;racing=null;$('raceov').hidden=true;$('racef').src='about:blank';try{if(AC&&snd)AC.resume();}catch(_){}last=0;lastPanel='';
  if(pending){const p=pending;pending=null;open(p.kind,p.rw);SFX.hatch();}store();}
 $('racex').addEventListener('click',endRace);
@@ -1180,7 +1181,7 @@ window.__hatchTest={cloud:()=>({state:cloudState,path:cloudPath,pend:!!cloudPend
 })();
 
 </script>
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v10 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v11 web</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>

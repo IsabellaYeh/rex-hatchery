@@ -109,6 +109,7 @@ ul{margin:6px 0;padding-left:20px;font-size:14.5px}
 body.mission #menu .box>*{display:none}
 body.mission #menu .box>h1,body.mission #menu .box>.story{display:block}body.mission #menu .box>#mdesc{display:block;font-size:18px;font-weight:800;text-align:center}
 body.mission #menu .box>.gorow{display:flex;justify-content:center}
+body.mission #menu .box>#controw:not([hidden]){display:flex;justify-content:center;flex-wrap:wrap}
 body.mission #go{font-size:26px;min-height:64px;padding:8px 40px}
 </style>
 </head>
@@ -148,7 +149,8 @@ body.mission #go{font-size:26px;min-height:64px;padding:8px 40px}
  <div class="row"><span class="lab">難度</span><button class="opt" data-diff="0">超簡單（小朋友）</button><button class="opt" data-diff="1">簡單</button><button class="opt" data-diff="2">普通</button><button class="opt" data-diff="3">困難</button></div>
  <p class="note" id="kidnote">超簡單：對手比較弱、比較慢，研究站特別耐打。小幫手會自己派工作艇、蓋海藻田和龍巢、升時代、邀請龍，最後還會蓋彩虹大圓頂，大招也會自己放。小朋友按「全部衝！」去打右上角的暗晶核心，大約 5 分鐘就能贏；不去打也沒關係，大約 10 分鐘大圓頂蓋好守住就贏。</p>
  <div class="row"><span class="lab">大招</span><button class="opt" id="autob">我自己按</button><button class="opt" id="snd">聲音：開</button></div>
- <p id="mdesc"></p><div class="row gorow"><button class="go" id="go">出發！</button></div>
+ <div class="row" id="controw" hidden><button class="go" id="cont">繼續上一場</button><span class="lab" id="continfo"></span></div>
+ <p id="mdesc"></p><div class="row gorow"><button class="opt" id="mhome" hidden>回孵龍站</button><button class="go" id="go">出發！</button></div>
  <details open><summary>怎麼玩</summary><ul>
   <li><b>最簡單的玩法：</b>選「超簡單」，等龍多一點，按「全部衝！」，龍就會一起去打暗晶核心。</li>
   <li><b>四種資源：</b>海藻（像食物，做工作艇、升時代）、晶石、珊瑚（像建材，蓋建築）、珍珠（像金幣，邀請厲害的龍、研究龍之力、叫回休息的龍）。</li>
@@ -166,6 +168,7 @@ body.mission #go{font-size:26px;min-height:64px;padding:8px 40px}
   <li><b>移動畫面：</b>兩根手指拖、點小地圖，或按「拖曳：選取」切換成「拖曳：移動」。電腦可以用方向鍵、WASD、滑鼠右鍵下指令。</li>
   <li>Rex 騎著彩虹十六翼海龍，倒下後會回研究站休息一下再出來；Lambo 是偵察兵，跑得快、看得遠，牠的大招會標記附近的對手。</li>
   <li>暗暗的地方是還沒看過的海域，對手可能躲在裡面。</li>
+  <li><b>中途離開也沒關係：</b>遊戲每幾秒自動存一次，關掉或切到別的畫面時也會存。下次打開，選單會出現「繼續上一場」；按「重新開始」就開新的一場。打完一場存檔就清掉。</li>
   <li>電腦鍵盤：空白鍵放大招，Q 選全部龍，R 找 Rex，H 回基地，Z 拉遠拉近，M 開關聲音，Esc 取消或暫停。</li>
  </ul></details>
  <p class="note">試玩原型：龍、Rex 和 Lambo 都是第五季的正式圖；場景、建築、小艇、按鈕和特效用的是 Kenney 的免費素材（CC0，www.kenney.nl）。我方可以邀請的龍只是試玩用，不代表正片的五龍聯盟成員。</p>
@@ -340,7 +343,8 @@ const REACH={wings:230,dash:330,beam:330,roar:190,missile:430,charge:330,moon:37
 // 小艇分工的基本比例（每個時代不同）
 const JOBMIX=[{food:.45,cry:.2,coral:.35,pearl:0},{food:.35,cry:.25,coral:.2,pearl:.2},{food:.3,cry:.25,coral:.25,pearl:.2}];
 
-function rng(seed){let a=seed>>>0||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+// 亂數：狀態放在 f.st，存檔時一起存
+function rng(seed){const st={a:seed>>>0||1};const f=()=>{st.a=(st.a+0x6D2B79F5)>>>0;let t=st.a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};f.st=st;return f;}
 const hyp=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
 const dist=(a,b)=>hyp(a.x,a.y,b.x,b.y);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -495,7 +499,7 @@ function fireSup(S,u){if(!canSup(u))return false;const d=U[u.t],k=d.sup,R=REACH[
  else if(k==='missile'||k==='moon'){tg=clusterTarget(S,u,R,130,k==='missile');if(!tg)return false;const n=k==='missile'?6:3,px=tg.x,py=tg.y;
   for(let i=0;i<n;i++){const a=S.rnd()*Math.PI*2,rr=i?40+S.rnd()*60:0,x=px+Math.cos(a)*rr,y=py+Math.sin(a)*rr,delay=k==='missile'?.5+i*.15:.9+i*.12,rad=k==='missile'?70:80;
    S.ev.push({k:'warn',x,y,r:rad,t:delay,side:u.side,sup:k});
-   S.del.push({t:delay,run:()=>{area(S,u,x,y,rad,k==='missile'?32:48,{bld:k==='missile'?2:.6});S.ev.push({k:'boom',x,y,r:rad,sup:k,side:u.side});}});}}
+   S.del.push({t:delay,src:u.id,srcT:u.t,side:u.side,x,y,rad,dmg:k==='missile'?32:48,bld:k==='missile'?2:.6,sup:k});}}
  u.en=0;S.st[u.side].sup++;S.ev.push({k:'sup',sup:k,id:u.id,t:u.t,side:u.side,x:u.x,y:u.y,tx:tg?tg.x:u.x,ty:tg?tg.y:u.y});return true;}
 
 /* ---------- 移動 ---------- */
@@ -614,7 +618,8 @@ function visible(S,x,y,r){r=r||0;for(const [ox,oy] of [[0,0],[r*.7,0],[-r*.7,0],
 function step(S,dt){if(S.over){S.endT+=dt;return;}S.t+=dt;S.dt=dt;
  // 研究站自己會慢慢產生一點海藻、晶石和珊瑚，小艇全被打掉也還能重來
  for(const s of [0,1])if(hqOf(S,s)){const m=dt*(s?DIFF.inc[S.diff]:1);S.res[s].food+=m*.8;S.res[s].cry+=m*.6;S.res[s].coral+=m*.6;}
- for(let i=S.del.length-1;i>=0;i--){const q=S.del[i];q.t-=dt;if(q.t<=0){S.del.splice(i,1);q.run();}}
+ // 延後落下的飛彈、落雷（放大招的龍倒下了也照樣落下）
+ for(let i=S.del.length-1;i>=0;i--){const q=S.del[i];q.t-=dt;if(q.t<=0){S.del.splice(i,1);const src=get(S,q.src)||{kind:'u',side:q.side,t:q.srcT};area(S,src,q.x,q.y,q.rad,q.dmg,{bld:q.bld});S.ev.push({k:'boom',x:q.x,y:q.y,r:q.rad,sup:q.sup,side:q.side});}}
  for(const b of S.b)stepBuild(S,b,dt);
  for(const u of S.u)stepUnit(S,u,dt);
  physics(S,dt);
@@ -648,6 +653,21 @@ function PLAYER_AI(skill,o){return{inc:1,first:300-skill*60,gap:140-skill*20,mas
  plan:[['nest',10,0],['farm',20,0],['farm',45,0],['ref',70,0],['farm',95,0],['tower',150,1],['lab',170,1],['farm',220,1],['ref',320,1],['tower',360,1]].concat(o&&o.wonder?[['wonder',420,2]]:[]),
  ageAt:[110,290],mix:['little','rainbow','ancient','mech'],minWave:4,react:1,revive:200,useHero:true,noAttack:!!(o&&o.peace)};}
 function newBrain(side,cfg){return{side,cfg,next:0,nextWave:cfg.first,waves:0};}
+/* ---------- 存檔、讀檔（中途離開後可以繼續） ---------- */
+const SAVEV=1;
+function pack(a){let s='';for(let i=0;i<a.length;i+=8){let v=0;for(let j=0;j<8;j++)if(a[i+j])v|=1<<j;s+=String.fromCharCode(v);}return typeof btoa!=='undefined'?btoa(s):Buffer.from(s,'binary').toString('base64');}
+function unpack(str,n){const s=typeof atob!=='undefined'?atob(str):Buffer.from(str,'base64').toString('binary');const a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=(s.charCodeAt(i>>3)>>(i&7))&1;return a;}
+function saveGame(S){if(S.sim)return null;const o={v:SAVEV};
+ for(const k in S){if(k==='rnd'||k==='ev'||k==='vis'||k==='exp'||k==='ai')continue;o[k]=S[k];}
+ o.rs=S.rnd.st.a;o.exp=pack(S.exp);o.brain=S.ai.map(b=>b&&{side:b.side,next:b.next,nextWave:b.nextWave,waves:b.waves,recall:b.recall||0});
+ return JSON.stringify(o);}
+function loadGame(str){let o;try{o=typeof str==='string'?JSON.parse(str):str;}catch(_){return null;}
+ if(!o||o.v!==SAVEV||!Array.isArray(o.u)||!Array.isArray(o.b)||!o.res||o.over)return null;
+ const S=newGame({diff:o.diff,seed:1});const keep={vis:S.vis,ai:S.ai,rnd:S.rnd};
+ for(const k in o){if(k==='v'||k==='rs'||k==='exp'||k==='brain')continue;S[k]=o[k];}
+ S.vis=keep.vis;S.rnd=keep.rnd;S.rnd.st.a=o.rs>>>0||1;S.exp=unpack(o.exp||'',FC*FR);S.ev=[];S.del=Array.isArray(S.del)?S.del.filter(d=>d&&d.src!=null):[];
+ S.ai=[null,newBrain(1,ENEMY_AI(S.diff))];const br=o.brain&&o.brain[1];if(br)Object.assign(S.ai[1],{next:br.next,nextWave:br.nextWave,waves:br.waves,recall:br.recall});
+ S.sim=false;fog(S);return S;}
 // 每一片資源的位置和還剩多少（電腦蓋倉庫用）
 function fieldsFor(S,s,type){const out=[];for(let i=0;i<FIELDS.length;i++){if(type&&FIELDS[i].t!==type)continue;let a=0,x=0,y=0,n=0;for(const nd of S.nodes)if(nd.f===i&&nd.amt>0){a+=nd.amt;x+=nd.x;y+=nd.y;n++;}
   if(a>300)out.push({i,t:FIELDS[i].t,x:x/n,y:y/n,a});}return out;}
@@ -722,7 +742,7 @@ function assistStep(S){if(S.t<S.asT)return;S.asT=S.t+1;const s=0,hq=hqOf(S,s);if
 function charge(S,s){const ids=S.u.filter(u=>u.side===s&&!U[u.t].harv&&u.t!=='lambo').map(u=>u.id);const t=hqOf(S,1-s);if(ids.length&&t)order(S,ids,'amove',t.x,t.y);return ids.length;}
 function nearestB(S,side,from){let best=null,bs=1e9;for(const b of S.b){if(b.side!==side)continue;const d=dist(from,b)+(b.t==='hq'?-150:0)+(B[b.t].wonder?-600:0);if(d<bs){bs=d;best=b;}}return best;}
 
-root.RTS={WW,WH,CELL,FC,FR,BUILDR,U,B,TRAIN,BUILD,DIFF,FIELDS,RES,RN,RS,AGES,newGame,step,order,train,canTrain,place,canPlace,canBuild,findSpot,fireSup,canSup,roster,harvCount,jobCount,setJob,shiftJob,canResearch,research,canAge,ageUp,lvMax,charge,revive,reviveCost,LV,HARVMAX,pw,get,visible,hqOf,built,afford,costTxt,lack};
+root.RTS={saveGame,loadGame,WW,WH,CELL,FC,FR,BUILDR,U,B,TRAIN,BUILD,DIFF,FIELDS,RES,RN,RS,AGES,newGame,step,order,train,canTrain,place,canPlace,canBuild,findSpot,fireSup,canSup,roster,harvCount,jobCount,setJob,shiftJob,canResearch,research,canAge,ageUp,lvMax,charge,revive,reviveCost,LV,HARVMAX,pw,get,visible,hqOf,built,afford,costTxt,lack};
 if(typeof module!=='undefined')module.exports=root.RTS;
 })(typeof window!=='undefined'?window:globalThis);
 
@@ -753,6 +773,9 @@ const MQ=(()=>{const o={};try{for(const m of (location.hash||'').slice(1).split(
 const MISSION=MQ.mission==='1';const MOWN=MISSION?(MQ.own||'').split(',').filter(k=>['little','rainbow','ancient','mech'].includes(k)):null;
 const missionCfg=()=>{if(MISSION){cfg.diff=0;}};missionCfg();
 if(MISSION&&document.body)document.body.classList.add('mission');
+/* v11：任務模式也能中途存檔，但存在自己的名字，不會蓋掉深海基地自己的存檔 */
+if(MISSION)window.RTS_SAVEKEY='rex-hatch-rts-mission-v1';
+if(MISSION){const mh=document.getElementById('mhome');if(mh){mh.hidden=false;mh.onclick=()=>{try{window.parent.postMessage({src:'rexrts',type:'exit'},'*');}catch(_){}};}}
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexrts'},o),'*');}catch(_){}};
 
 let cam={x:0,y:640},zoom=1,base=1,dpr=1,cw=1280,ch=720;
@@ -1185,9 +1208,31 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,last?(ts-l
   acc+=dt;let n=0;while(acc>=STEP&&n<4){R.step(S,STEP);events();acc-=STEP;n++;}if(n===4)acc=0;
   for(const i of [...sel])if(!R.get(S,i))sel.delete(i);
   if(S.over&&S.endT>2&&!ended)showEnd();
+  if(!S.over&&T-lastSave>5)saveNow(false);
   if(Math.floor(T*6)!==Math.floor((T-dt)*6)){updSide();updTip();}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}}
  render(paused?0:dt);if(S&&Math.floor(T*8)!==Math.floor((T-dt)*8))drawMini();}
+
+/* ---------- 存檔：中途離開，下次可以接著玩 ----------
+   先存在這台裝置的瀏覽器（localStorage）；頁面有 db 時也存一份在使用者自己的私人資料（data/users/<id>/rts），換裝置也接得上。
+   打完（贏或輸）就清掉。孵龍站嵌進去時可以用 window.RTS_SAVEKEY 換一個名字，兩邊的存檔才不會打架。 */
+const SAVEKEY=window.RTS_SAVEKEY||'rex-lambo-rts-save-v1';
+let LS=null;try{const k=SAVEKEY+'_t';localStorage.setItem(k,'1');localStorage.removeItem(k);LS=localStorage;}catch(_){LS=null;}
+let cloudP=null,lastSave=0,lastCloud=-99,pendingSave=null;
+function cloud(){if(cloudP)return cloudP;cloudP=(async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function')return null;const [db,us]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!us)return null;const id=await us.id();if(!id)return null;return db.doc('data/users/'+id+(MISSION?'/rts_mission':'/rts'));}catch(_){return null;}})();return cloudP;}
+function packSave(){const data=R.saveGame(S);if(!data)return null;return{at:Date.now(),data,cam:{x:cam.x,y:cam.y},zoom,diff:S.diff,age:S.age[ME],t:S.t};}
+function saveNow(force){if(!S||S.over||state!=='play')return;lastSave=T;let p;try{p=packSave();}catch(_){return;}if(!p)return;
+ if(LS){try{LS.setItem(SAVEKEY,JSON.stringify(p));}catch(_){}}
+ if(force||T-lastCloud>20){lastCloud=T;cloud().then(d=>{if(d)return d.set(p);}).catch(()=>{});}return p;}
+function clearSave(){pendingSave=null;if(LS){try{LS.removeItem(SAVEKEY);}catch(_){}}cloud().then(d=>{if(d)return d.delete();}).catch(()=>{});showCont(null);}
+async function readSave(){let a=null,b=null;if(LS){try{const v=LS.getItem(SAVEKEY);if(v)a=JSON.parse(v);}catch(_){a=null;}}
+ try{const d=await cloud();if(d){const sn=await Promise.race([d.get(),new Promise(r=>setTimeout(()=>r(null),10000))]);if(sn&&sn.exists){const v=sn.data();if(v&&v.data)b={...v};}}}catch(_){b=null;}
+ const ok=x=>x&&typeof x.data==='string'&&x.data.length<2e6;return [a,b].filter(ok).sort((x,y)=>(y.at||0)-(x.at||0))[0]||null;}
+function showCont(p){pendingSave=p;const row=$('controw'),go=$('go');if(!row)return;row.hidden=!p;go.textContent=p?'重新開始':'出發！';
+ if(p){const m=Math.floor((p.t||0)/60),sec=Math.floor((p.t||0)%60);$('continfo').textContent=`${R.DIFF.name[p.diff]||''}・${R.AGES.name[p.age]||''}・打了 ${m} 分 ${String(sec).padStart(2,'0')} 秒`;}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow(true);});
+addEventListener('pagehide',()=>saveNow(true));
+readSave().then(p=>{if(state==='menu')showCont(p);}).catch(()=>{});
 
 /* ---------- 選單 ---------- */
 const menu=$('menu'),endv=$('end'),pausev=$('pausev');
@@ -1203,16 +1248,20 @@ function syncMenu(){for(const b of document.querySelectorAll('[data-diff]'))b.se
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.diff){cfg.diff=+b.dataset.diff;syncMenu();}});
 $('snd').onclick=()=>setSound(!cfg.sound);$('mutebtn').onclick=()=>setSound(!cfg.sound);
 $('autob').onclick=()=>{cfg.auto=!cfg.auto;syncMenu();};
-$('go').onclick=start;$('again').onclick=start;
-$('tomenu').onclick=$('quit').onclick=()=>{if(MISSION){tellHome({type:'exit'});return;}paused=false;setOv(pausev,false);setOv(endv,false);state='menu';S=null;$('pausebtn').hidden=true;$('mutebtn').hidden=true;setOv(menu,true);};
+$('go').onclick=()=>start();$('again').onclick=()=>start();
+$('cont').onclick=()=>{if(!pendingSave)return;const L=R.loadGame(pendingSave.data);if(!L){toast('這個存檔讀不出來，重新開始一場吧');clearSave();showCont(null);return;}
+ cfg.diff=L.diff;syncMenu();start({S:L,cam:pendingSave.cam,zoom:pendingSave.zoom});};
+$('tomenu').onclick=$('quit').onclick=()=>{if(MISSION){if(state==='play'&&S&&!S.over)saveNow(true);tellHome({type:'exit'});return;}const sv=state==='play'&&S&&!S.over?saveNow(true):null;showCont(sv||null);paused=false;setOv(pausev,false);setOv(endv,false);state='menu';S=null;$('pausebtn').hidden=true;$('mutebtn').hidden=true;setOv(menu,true);};
 $('resume').onclick=togglePause;$('pausebtn').onclick=togglePause;
-function start(){audioOn();if(AC&&AC.state==='suspended')AC.resume();if(!bg){bg=makeBg();bgK=kok('fish_terrain_sand_a');}makeFish();
- S=R.newGame({own:MOWN,diff:cfg.diff,seed:(Math.random()*1e9)|0,autoSup:cfg.auto||cfg.diff===0,assist:cfg.diff===0});
+function start(loaded){audioOn();if(AC&&AC.state==='suspended')AC.resume();if(!bg){bg=makeBg();bgK=kok('fish_terrain_sand_a');}makeFish();
+ if(loaded){S=loaded.S;}else{S=R.newGame({own:MOWN,diff:cfg.diff,seed:(Math.random()*1e9)|0,autoSup:cfg.auto||cfg.diff===0,assist:cfg.diff===0});clearSave();}
+ lastSave=T;
  sel=new Set();selB=0;placing=null;ghost=null;parts=[];projs=[];texts=[];marks=[];warns=[];beams=[];banner=null;acc=0;paused=false;ended=false;state='play';box=null;gest=null;ptrs.clear();
- setOv(menu,false);setOv(endv,false);setOv(pausev,false);$('pausebtn').hidden=false;$('mutebtn').hidden=false;$('hint').hidden=true;fit();zoom=1;updZoom();goHome();
+ setOv(menu,false);setOv(endv,false);setOv(pausev,false);$('pausebtn').hidden=false;$('mutebtn').hidden=false;$('hint').hidden=true;fit();zoom=loaded&&loaded.zoom||1;updZoom();
+ if(loaded&&loaded.cam){cam.x=loaded.cam.x;cam.y=loaded.cam.y;clampCam();showBanner('接著上一場繼續！','#9ef0ff',2.2);}else goHome();
  const h=S.u.find(u=>u.t==='hero');if(h)selectOnly([h.id]);updSide();}
 function togglePause(){if(state!=='play')return;paused=!paused;ptrs.clear();gest=null;box=null;setOv(pausev,paused);}
-function showEnd(){ended=true;state='end';$('pausebtn').hidden=true;$('mutebtn').hidden=true;
+function showEnd(){ended=true;state='end';clearSave();$('pausebtn').hidden=true;$('mutebtn').hidden=true;
  const m=Math.floor(S.t/60),s=Math.floor(S.t%60),st=S.st[ME];
  const wonderWin=S.how==='wonder';
  $('wintitle').textContent=S.win?(wonderWin?'彩虹大圓頂守住了！':'暗晶核心打破了！'):(wonderWin?'對手的奇觀守住了':'海底研究站被攻破了');$('wintitle').style.color=S.win?'#ffd23f':'#fff';
@@ -1221,7 +1270,7 @@ function showEnd(){ended=true;state='end';$('pausebtn').hidden=true;$('mutebtn')
  $('rexpic').src=ART[S.win?'rex_win':'rex_scared']||'';$('lambopic').src=ART[S.win?'lambo_win':'lambo_scared']||'';setOv(endv,true);S.win?sfx.win():sfx.lose();
  if(MISSION)tellHome({type:'done',win:!!S.win,how:S.how||''});}
 (window.claude?.hot?.ready?(fn=>window.claude.hot.ready(fn)):(fn=>fn(window.claude?.hot?.data??{})))(d=>{if(d&&d.cfg)Object.assign(cfg,d.cfg);missionCfg();syncMenu();});
-window.__rtsTest={get S(){return S;},tapAt,boxSelect,cam,toWorld,get sel(){return sel;}};
+window.__rtsTest={saveNow,readSave,get pending(){return pendingSave;},get S(){return S;},tapAt,boxSelect,cam,toWorld,get sel(){return sel;}};
 fit();requestAnimationFrame(frame);
 if(MISSION){const N={little:'遠古小海龍',rainbow:'彩虹海龍',ancient:'遠古海龍',mech:'彩虹機械龍'};$('mdesc').textContent=MOWN.length?'你在孵龍站養大的'+MOWN.map(k=>N[k]).join('、')+'會來幫忙！':'Rex 騎著彩虹十六翼海龍出發！在孵龍站養大更多龍，就能帶牠們來幫忙。';$('tomenu').textContent='回孵龍站';$('quit').textContent='回孵龍站';}
 })();

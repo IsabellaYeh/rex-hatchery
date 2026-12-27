@@ -33,6 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulat
 .box{width:min(520px,100%);max-height:100%;overflow-y:auto;background:linear-gradient(180deg,#0b3c74,#062a55);border:3px solid var(--line);border-radius:22px;padding:16px;text-align:center}
 .box h1{margin:4px 0;font-size:26px}.box h1 small{display:block;font-size:14px;opacity:.75}
 .go{min-height:58px;padding:6px 30px;border-radius:16px;background:linear-gradient(180deg,#ffd23f,#e8a800);color:#2a1a00;font-weight:900;font-size:22px;box-shadow:0 4px 0 #9c6f00;margin:6px}
+.opt{min-height:48px;padding:6px 18px;border-radius:14px;background:rgba(255,255,255,.14);font-weight:800;margin:6px;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -43,7 +44,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulat
 <div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo 深海孵龍站</small>🏙️ 海底城</h1>
  <p>研究站外面有一大片海底空地！從左邊的研究站大門拉<b>洋流路</b>，在路旁邊劃<b>住宅區</b>，海洋生物就會自己搬進來。蓋<b>珊瑚農場</b>給大家吃，放<b>海草公園</b>和<b>水母路燈</b>讓居民開心。沒接到路的房子會亮小紅燈。</p>
  <p>先選下面或旁邊的工具，再點地圖，按住拖過去可以一次蓋好幾格。選 👆 可以看房子的狀況，有小事件出現時點一下就好。</p>
- <button class="go" id="go">開始蓋城！</button></div></div>
+ <button class="go" id="go">開始蓋城！</button><button class="opt" id="mhome">回孵龍站</button></div></div>
 <script>
 addEventListener('error',e=>{const b=document.getElementById('err');if(b){b.style.display='block';b.textContent='畫面出了問題，請重新整理再試一次。（'+(e&&e.message||'')+'）';}});
 /* Kenney 素材（CC0，www.kenney.nl），自動產生，請改 prep_kit.py */
@@ -301,6 +302,7 @@ const end=()=>{drag=null;};stage.addEventListener('pointerup',end);stage.addEven
 $('sndb').onclick=()=>{snd=!snd;$('sndb').textContent=snd?'🔊':'🔇';if(snd)audio();};
 $('home').onclick=()=>{save(true);tellHome({type:'exit'});};
 $('go').onclick=()=>{audio();started=true;$('menu').classList.remove('on');};
+{const mh=$('mhome');if(mh)mh.onclick=()=>{$('home').onclick();};}
 // ---------- 存檔：交給孵龍站 ----------
 function save(force){if(!MISSION)return;if(!dirty&&!force)return;dirty=false;tellHome({type:'save',city:C.save(city)});}
 addEventListener('message',ev=>{const d=ev.data;if(!d||d.src!=='rexhatch'||ev.source!==window.parent)return;

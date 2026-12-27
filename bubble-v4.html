@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:none}
 </head>
 <body>
 <div id="stage"><canvas id="cv" aria-label="泡泡小龍的關卡畫面"></canvas></div><div id="err"></div>
-<div id="hud"><span class="chip" id="lvl"></span><span class="chip" id="hp"></span><span class="chip">🫧 <b id="pl">0</b></span><span id="sp"></span><button class="chip" id="sndb" aria-label="聲音" style="touch-action:manipulation">🔊</button></div><div style="position:fixed;right:6px;bottom:2px;font-size:11px;opacity:.55;z-index:4;pointer-events:none">v3</div>
+<div id="hud"><span class="chip" id="lvl"></span><span class="chip" id="hp"></span><span class="chip">🫧 <b id="pl">0</b></span><span id="sp"></span><button class="chip" id="sndb" aria-label="聲音" style="touch-action:manipulation">🔊</button></div><div style="position:fixed;right:6px;bottom:2px;font-size:11px;opacity:.55;z-index:4;pointer-events:none">v4</div>
 <div class="pad" id="padl"><button id="bl" aria-label="往左">◀</button><button id="br" aria-label="往右">▶</button></div>
 <div class="pad" id="padr"><button id="bb" aria-label="吹泡泡">🫧</button><button id="bj" aria-label="跳">⤒</button></div>
 <div id="toast"></div>
@@ -338,8 +338,8 @@ const solid=(x,y)=>tile(Math.floor(x/TS),Math.floor(y/TS))==='#';
 const plat=(x,y)=>tile(Math.floor(x/TS),Math.floor(y/TS))==='=';
 function loadLevel(i){const map=LEVELS[i].map(s=>s.split(''));const L={map,en:[],bub:[],items:[],fx:[],texts:[],t:0,state:'play',clearT:0,p:null,hp:3};
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const ch=map[r][c],x=c*TS+TS/2,y=r*TS+TS/2;
-  if(ch==='P'){const py=(r+1)*TS-13;L.p={x,y:py,vx:0,vy:0,w:24,h:26,face:1,ground:false,inv:1.5,cd:0,sx:x,sy:py};map[r][c]='.';}
-  else if('cfo'.includes(ch)){L.en.push({k:ch,x,y:ch==='f'?y:(r+1)*TS-10,vx:(Math.random()<.5?-1:1)*(ch==='f'?40:45),vy:ch==='f'?(Math.random()<.5?-35:35):0,w:22,h:20,ground:false,hopT:rnd(1.5,3.5),ph:Math.random()*6});map[r][c]='.';}}
+  if(ch==='P'){const py=(r+1)*TS-17;L.p={x,y:py,vx:0,vy:0,w:28,h:34,face:1,ground:false,inv:1.5,cd:0,sx:x,sy:py};map[r][c]='.';}
+  else if('cfo'.includes(ch)){L.en.push({k:ch,x,y:ch==='f'?y:(r+1)*TS-12,vx:(Math.random()<.5?-1:1)*(ch==='f'?40:45),vy:ch==='f'?(Math.random()<.5?-35:35):0,w:26,h:24,ground:false,hopT:rnd(1.5,3.5),ph:Math.random()*6});map[r][c]='.';}}
  // 起點貼著牆的話往裡面推一點，免得卡進牆裡
  for(const o of [L.p,...L.en]){if(!o)continue;let n=0;while(solid0(map,o.x-o.w/2,o.y)&&n++<TS)o.x++;n=0;while(solid0(map,o.x+o.w/2,o.y)&&n++<TS)o.x--;if(o===L.p)o.sx=o.x;}
  return L;}
@@ -387,7 +387,7 @@ function step(dt){const L=G,p=L.p;L.t+=dt;
   if(L.state!=='lose'&&Math.hypot(it.x-p.x,it.y-p.y)<24){it.dead=true;SFX.pick();if(it.kind==='pearl'){runPearls++;text(it.x,it.y,'+1 🫧');}else{runEl[it.kind]=(runEl[it.kind]||0)+1;text(it.x,it.y,'+1 '+EI[it.kind]);}}}
  L.items=L.items.filter(i=>!i.dead);
  // 碰到沒被包住的對手：扣一顆心，回起點
- if(L.state==='play'&&p.inv<=0)for(const e of L.en){if(!e.gone&&Math.abs(e.x-p.x)<18&&Math.abs(e.y-p.y)<18){L.hp--;SFX.hurt();burst(p.x,p.y,12,'#ff8fb1');p.inv=2;p.x=p.sx;p.y=p.sy;p.vx=p.vy=0;if(L.hp<=0){L.state='lose';setTimeout(showLose,600);}break;}}
+ if(L.state==='play'&&p.inv<=0)for(const e of L.en){if(!e.gone&&Math.abs(e.x-p.x)<22&&Math.abs(e.y-p.y)<22){L.hp--;SFX.hurt();burst(p.x,p.y,12,'#ff8fb1');p.inv=2;p.x=p.sx;p.y=p.sy;p.vx=p.vy=0;if(L.hp<=0){L.state='lose';setTimeout(showLose,600);}break;}}
  // 過關：對手都不見了（被戳破）
  if(L.state==='play'&&!L.en.length&&!L.bub.some(b=>b.trap)){L.state='clear';L.clearT=2.2;SFX.clear();cleared=Math.max(cleared,lv+1);toast(lv+1<LEVELS.length?'過關！':'全部過關！');}
  if(L.state==='clear'){L.clearT-=dt;if(L.clearT<=0&&!L.items.length||L.clearT<-3){for(const it of L.items){if(it.kind==='pearl')runPearls++;else runEl[it.kind]=(runEl[it.kind]||0)+1;}L.items=[];if(lv+1<LEVELS.length){lv++;G=loadLevel(lv);}else{L.state='done';showEnd(true);}}}
@@ -398,7 +398,7 @@ function burst(x,y,n,c){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=rnd(40
 function text(x,y,s){G.texts.push({x,y,s,t:0});}
 let toastT=0;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');toastT=1.8;}
 // ---------- 畫 ----------
-function drawEnemy(e,t){cx.save();cx.translate(e.x,e.y);cx.scale(.72,.72);const f=e.vx<0?-1:1;
+function drawEnemy(e,t){cx.save();cx.translate(e.x,e.y);cx.scale(.86,.86);const f=e.vx<0?-1:1;
  if(e.k==='c'){cx.fillStyle='#ff7a59';cx.beginPath();cx.ellipse(0,4,16,11,0,0,6.28);cx.fill();cx.strokeStyle='#ff7a59';cx.lineWidth=3;for(const sx of [-1,1]){cx.beginPath();cx.moveTo(sx*12,0);cx.lineTo(sx*20,-8);cx.stroke();cx.beginPath();cx.arc(sx*21,-11,5,0,6.28);cx.fillStyle='#ff9a7f';cx.fill();}
   for(let i=-2;i<=2;i++){if(!i)continue;cx.beginPath();cx.moveTo(i*5,12);cx.lineTo(i*7,16+Math.sin(t*12+i)*2);cx.stroke();}
   cx.fillStyle='#fff';for(const sx of [-5,5]){cx.beginPath();cx.arc(sx,-8,4,0,6.28);cx.fill();}cx.fillStyle='#222';for(const sx of [-5,5]){cx.beginPath();cx.arc(sx+f,-8,2,0,6.28);cx.fill();}}
@@ -408,8 +408,8 @@ function drawEnemy(e,t){cx.save();cx.translate(e.x,e.y);cx.scale(.72,.72);const 
   cx.fillStyle='#fff';for(const sx of [-4,4]){cx.beginPath();cx.arc(sx,-6,3.5,0,6.28);cx.fill();}cx.fillStyle='#222';for(const sx of [-4,4]){cx.beginPath();cx.arc(sx+f,-6,1.8,0,6.28);cx.fill();}}
  cx.restore();}
 function drawPlayer(p,t){const k='s05_'+RIDE;cx.save();if(p.inv>0&&Math.floor(p.inv*10)%2)cx.globalAlpha=.4;cx.translate(p.x,p.y);cx.scale(p.face,1);
- if(ok(k)){const im=IMG[k],w=38,h=w*im.naturalHeight/im.naturalWidth;cx.drawImage(im,-w*.55,-h/2-2,w,h);}else{cx.fillStyle='#7fd';cx.beginPath();cx.ellipse(0,0,13,8,0,0,6.28);cx.fill();}
- if(ok('rex_idle')){cx.imageSmoothingEnabled=false;cx.drawImage(IMG.rex_idle,-9,-22,16,16);}cx.restore();}
+ if(ok(k)){const im=IMG[k],w=64,h=w*im.naturalHeight/im.naturalWidth;cx.drawImage(im,-w*.55,Math.min(17-h,-h/2+4),w,h);}else{cx.fillStyle='#7fd';cx.beginPath();cx.ellipse(0,4,22,13,0,0,6.28);cx.fill();}
+ if(ok('rex_idle')){cx.imageSmoothingEnabled=false;cx.drawImage(IMG.rex_idle,-15,-30,26,26);}cx.restore();}
 function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03183a';cx.fillRect(0,0,W,H);cx.setTransform(DPR*K,0,0,DPR*K,DPR*OX,DPR*OY);
  const g=cx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#0e5aa6');g.addColorStop(1,'#062a55');cx.fillStyle=g;cx.fillRect(0,0,VW,VH);
  if(!G)return;const L=G;
