@@ -392,12 +392,20 @@ function tick(c,dt,out){c.t+=dt;c.boost=Math.max(0,c.boost-dt);c.gT+=dt;c.iT+=dt
    if(k==='h'&&c.lv[i]<3&&isLinked(c,x,y,s.L)&&happyAt(c,x,y)>=50){const add=CAP[c.lv[i]+1]-CAP[c.lv[i]];if(add>room)continue;
     const p=.22+(near(c,x,y,'n',3)?.2:0)+(happyAt(c,x,y)>=80?.1:0);if(rnd()<p){c.lv[i]++;room-=add;if(c.lv[i]===1)out.push({t:'move',x,y});}}}
   stats(c);for(const m of MS)if(c.pop>=m.pop&&!c.ms[m.k]){c.ms[m.k]=1;out.push({t:'ms',k:m.k,m:m.m});}}
- if(c.iT>=10){c.iT=0;const s=stats(c);const n=Math.round(1+c.pop*.1+s.farms*.5);c.shells=Math.min(99999,c.shells+n);out.push({t:'pay',n});}
+ while(c.iT>=10){c.iT-=10;const s=stats(c);const n=Math.round(1+c.pop*.1+s.farms*.5);c.shells=Math.min(99999,c.shells+n);out.push({t:'pay',n});}
  // 小事件：暖流、迷路的小魚群。點一下就解決，沒點也只是自己離開
  if(c.ev){c.ev.left-=dt;if(c.ev.left<=0){out.push({t:'evgone',k:c.ev.k});c.ev=null;c.evT=50+rnd()*40;}}
  else{c.evT-=dt;if(c.evT<=0){const hs=[],rs=[];for(let i=0;i<c.g.length;i++){if(c.g[i]==='h'&&c.lv[i]>0)hs.push(i);if(c.g[i]==='r')rs.push(i);}
   const warm=hs.length&&(rnd()<.5||!rs.length),pool=warm?hs:rs;if(pool.length){const i=pool[Math.floor(rnd()*pool.length)];c.ev={k:warm?'warm':'fish',x:i%COLS,y:Math.floor(i/COLS),left:25};out.push({t:'ev',k:c.ev.k});}else c.evT=30;}}
  return out;}
+// 離開時間補算（v14，最多 8 小時）：8 秒 8 秒算，補算時不出小事件
+const AWAY_MAX=8*3600;
+function catchUp(c,dt){dt=Math.max(0,Math.min(+dt||0,AWAY_MAX));if(!dt)return {pop:0,shells:0};const p0=c.pop|0,s0=c.shells;c.evT=1e12;let left=dt;
+ let same=0,sig=c.lv.join('');
+ while(left>0){const s=Math.min(8,left);tick(c,s,[]);left-=s;const g=c.lv.join('');same=g===sig?same+1:0;sig=g;
+  if(same>=40&&left>0){// 房子都不再長大了：剩下的時間只算海貝，算快一點
+   const st=stats(c),n=Math.round(1+c.pop*.1+st.farms*.5);c.iT+=left;const k=Math.floor(c.iT/10);c.iT-=k*10;c.shells=Math.min(99999,c.shells+n*k);c.t+=left;c.boost=Math.max(0,c.boost-left);left=0;}}
+ c.evT=50+rnd()*40;stats(c);return {pop:c.pop-p0,shells:Math.round(c.shells-s0)};}
 function tapEvent(c,x,y){if(!c.ev||c.ev.x!==x||c.ev.y!==y)return null;const k=c.ev.k;c.ev=null;c.evT=50+rnd()*40;c.shells+=20;c.boost=60;return {k,shells:20};}
 function pearlsPerMin(c){return Math.min(10,Math.floor(((c&&c.pop)|0)/20));}
 // 存檔：格子和等級各變成一串字
@@ -409,7 +417,7 @@ function load(o){try{o=grow(o);if(!o||o.v!==1||typeof o.g!=='string'||o.g.length
  const c=newCity();for(let i=0;i<COLS*ROWS;i++){const k=o.g[i];c.g[i]=(k==='G'||T[k])?k:'.';const l=+o.lv[i];c.lv[i]=c.g[i]==='h'?Math.max(0,Math.min(3,l|0)):c.g[i]==='f'?Math.min(1,l|0):0;}
  c.g[idx(GATE.x,GATE.y)]='G';for(let i=0;i<COLS*ROWS;i++)if(c.g[i]==='G'&&i!==idx(GATE.x,GATE.y))c.g[i]='.';
  c.shells=Math.max(0,Math.min(99999,+o.shells||0));c.t=Math.max(0,+o.t||0);for(const m of MS)if(o.ms&&o.ms[m.k])c.ms[m.k]=1;stats(c);for(const m of MS)if(c.pop>=m.pop)c.ms[m.k]=1;return c;}catch(_){return null;}}
-root.CITY={COLS,ROWS,GATE,T,CAP,MS,FOOD_PER_FARM,BASE_FOOD,newCity,linked,isLinked,happyAt,stats,build,tick,tapEvent,save,load,pearlsPerMin,canUse,at,idx,setRandom:f=>{rnd=f;}};
+root.CITY={AWAY_MAX,catchUp,COLS,ROWS,GATE,T,CAP,MS,FOOD_PER_FARM,BASE_FOOD,newCity,linked,isLinked,happyAt,stats,build,tick,tapEvent,save,load,pearlsPerMin,canUse,at,idx,setRandom:f=>{rnd=f;}};
 })(typeof window!=='undefined'?window:globalThis);
 /* 深海孵龍站：規則（Node 和瀏覽器都能跑，畫面在 view.js） */
 (function(G){
@@ -624,6 +632,13 @@ const starTotal=S=>KINDS.reduce((a,k)=>{const d=S.dragons.find(q=>q.k===k);retur
 const TRADE_IN=3,TRADE_OUT=5,TRADE_ELS=['water','light','dark','rock','metal'];
 function canTrade(S,e){if(!TRADE_ELS.includes(e))return '這個不能換';if((S.el[e]|0)<TRADE_IN)return '要 '+TRADE_IN+' 個才能換';return '';}
 function trade(S,e){const w=canTrade(S,e);if(w)return w;S.el[e]-=TRADE_IN;S.pearls+=TRADE_OUT;S.stats.trade=(S.stats.trade|0)+1;emit(S,{t:'trade',e});return '';}
+// 離開時間補算：孵龍站（蛋、元素、磷蝦、龍吐的泡泡）和海底城（海貝、房子長大、人口）一起補，回來時給一個小結
+function away(S,dt,noCity){if(!(dt>0))return null;dt=Math.min(dt,AWAY_MAX);
+ const elSum=()=>ELS.reduce((a,e)=>a+(S.el[e]|0),0),rdy=()=>S.inc.filter(g=>g&&g.left<=0).length;
+ const b={bub:S.bubbles.length,el:elSum(),ready:rdy(),krill:S.krill};let city=null;
+ if(S.city&&!noCity&&!canCity(S)){const C=CTY();const c=C&&C.catchUp&&C.load(S.city);if(c){city=C.catchUp(c,dt);cityApply(S,C.save(c));}}
+ tick(S,dt);S.ev=[];
+ return {dt,bub:Math.max(0,S.bubbles.length-b.bub),el:Math.max(0,elSum()-b.el),ready:Math.max(0,rdy()-b.ready),krill:Math.max(0,S.krill-b.krill),city};}
 function canBuild(S){if(stn(S)>=STATION.length)return '全部蓋好了';if(S.pearls<STATION[stn(S)].p)return '珍珠不夠';return '';}
 function build(S){const w=canBuild(S);if(w)return w;S.pearls-=STATION[stn(S)].p;S.station=stn(S)+1;emit(S,{t:'build',n:S.station,id:STATION[S.station-1].id});
  if(S.station===STATION.length&&!S.party){S.party=true;emit(S,{t:'party'});}return '';}
@@ -689,9 +704,10 @@ function wander(S,o,dt,sp){const dx=o.tx-o.x,dy=o.ty-o.y,l=Math.hypot(dx,dy);
  const lo=Math.min(.6,TOP+.07);if(o.ty<lo)o.ty=lo;if(o.y<lo-.02)o.y+=Math.min(lo-o.y,dt*.15);
  if(l<.02){o.tx=.08+R(S)*.84;o.ty=lo+R(S)*Math.max(.1,.75-lo);return;}
  const m=Math.min(l,sp*dt);o.vx=dx/l;o.x+=dx/l*m;o.y+=dy/l*m;}
+const AWAY_MAX=8*3600; // v14：離開時間最多補算 8 小時（使用者 12/27）
 function tick(S,dt){
- if(!(dt>0))return;dt=Math.min(dt,1800);
- // 太久沒開（最多算 30 分鐘）時，分成 1 秒 1 秒算
+ if(!(dt>0))return;dt=Math.min(dt,AWAY_MAX);
+ // 太久沒開時，分成 1 秒 1 秒算
  if(dt>1){let left=dt;while(left>0){const s=Math.min(1,left);step(S,s);left-=s;}return;}
  step(S,dt);}
 function step(S,dt){
@@ -742,7 +758,7 @@ function load(str){try{const o=JSON.parse(str);if(!o||o.v!==1||!Array.isArray(o.
 // 第 3 個孵化器換成「一鍵收泡泡」：舊存檔的第 3 格蛋搬到空格，沒有空格就直接孵出來，珍珠退回
 if(o.incN>2){const g=o.inc[2];o.inc.length=2;o.incN=2;o.pearls+=50;if(g){const j=o.inc.findIndex(x=>!x);if(j>=0)o.inc[j]=g;else{o.inc.push(Object.assign(g,{left:0}));o.incN=3;o._fix=true;}}}if(o._fix)fixInc(o);return o;}catch(_){return null;}}
 
-const API={TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
+const API={AWAY_MAX,away,TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
  STATION,ALL_STARS,stn,krillMax,elRegen,starTotal,canBuild,build,newGame,tick,result,pickEl,unslot,canMix,mix,tapEgg,hatch,canFeed,feed,pop,tapLambo,canBuyInc,buyInc,canBuyDeco,buyDeco,moveDeco,
  nFound,starOn,elUnlocked,freeInc,dragon,hint,save,load,recipeKey:key,RECIPE,pearlEvery};
 G.HATCH=API;if(typeof module!=='undefined')module.exports=API;
@@ -763,7 +779,8 @@ const ok=im=>im&&im.complete&&im.naturalWidth>0;
 // ---------- 存檔 ----------
 let S=null;
 function store(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({at:Date.now(),s:H.save(S)}));}catch(_){}}
-function restore(){try{const o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!o)return null;const s=H.load(o.s);if(!s)return null;const away=(Date.now()-o.at)/1000;if(away>1)H.tick(s,Math.min(away,1800));s.ev=[];return s;}catch(_){return null;}}
+let awayR=null,hiddenAt=0; // 離開時間補算的小結（v14）
+function restore(){try{const o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!o)return null;const s=H.load(o.s);if(!s)return null;const away=(Date.now()-o.at)/1000;if(away>1){const r=H.away(s,away);if(r)awayR=r;}s.ev=[];return s;}catch(_){return null;}}
 S=restore()||H.newGame();
 // ---------- 備份碼：整份存檔（孵龍站和所有任務的進度）變成一串可以複製的字 ----------
 const BK_EXTRA=[SAVE_KEY+'snd','rexDragonLeagueWon'];
@@ -1047,13 +1064,17 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v13（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v14（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
   h+=`<h2>${rw.win?(hold?'🌌 大家安全轉移到宇宙了！':'🎉 打贏'+bn+'了！'):'💪 差一點點，再試一次！'}</h2><img class="dimg" src="${durl(rw.boss)}" style="width:220px;transform:scaleX(-1)" alt="${bn}">
   ${rw.win&&hold?'<p class="story">和混沌宇宙龍王的決鬥移到宇宙，勝負還沒分出來。</p>':''}${rw.joined?'<p class="story">養大牠，就能騎牠去下一關。</p>':''}
   <p class="story">帶回來：</p><div class="rw">${parts.join('')}</div><button class="big" data-act="close">好！</button>`;}
+ else if(m.kind==='away'){const r=m.arg||{},hm=Math.floor(r.dt/3600),mm=Math.floor(r.dt%3600/60),L=[];
+  if(r.ready)L.push('🥚 有 '+r.ready+' 顆蛋孵好了，點一下就會破殼');if(r.bub)L.push('🫧 龍吐了 '+r.bub+' 個泡泡，點一點收起來');if(r.el)L.push('✨ 元素多了 '+r.el+' 個');if(r.krill)L.push('🦐 磷蝦補了 '+r.krill+' 隻');
+  if(r.city&&(r.city.pop||r.city.shells))L.push('🏙️ 海底城：'+(r.city.pop>0?'多了 '+r.city.pop+' 位居民、':'')+'賺了 '+r.city.shells+' 個海貝');
+  h+=`<h2>🌙 你不在的時候…</h2><p class="story">過了${hm?' '+hm+' 小時':''}${mm||!hm?' '+mm+' 分鐘':''}${r.dt>=H.AWAY_MAX?'（最多算 8 小時）':''}，大家都有好好工作：</p>${L.map(x=>`<p class="story" style="font-size:18px;font-weight:800">${x}</p>`).join('')}<button class="big" data-act="close">好！</button>`;}
  else if(m.kind==='party'){h+=`<h2>🌈 五龍聯盟慶典！</h2><p class="story">研究站全部蓋好了！大家一起來慶祝。</p><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px">${H.KINDS.filter(k=>S.found[k]).map(k=>`<img src="${durl(k)}" style="width:90px;height:40px;object-fit:contain" alt="">`).join('')}</div><p class="story">${H.starTotal(S)<H.ALL_STARS?'還可以收集 ⭐ 龍之星（'+H.starTotal(S)+'/'+H.ALL_STARS+'）':''}</p><button class="big" data-act="close">太棒了！</button>`;}
  else if(m.kind==='allstars'){h+=`<h2>🏆 27 顆龍之星全部到齊！</h2><p class="story">每條龍都變得最亮了，你是最厲害的孵龍高手！</p><button class="big" data-act="close">好！</button>`;}
  else if(m.kind==='shop'){h+=`<h2>🪸 布置花園</h2><p class="story">用 🫧 珍珠換裝飾。裝飾越多，大龍吐珍珠越快。放好後可以用手指拖拖看。</p><div id="sgrid">${Object.keys(H.DECO).filter(t=>!H.DECO[t].race).map(t=>{const c=H.canBuyDeco(S,t);return `<button class="sc${c?' no':''}" data-deco="${t}"><canvas width="128" height="128" data-prev="${t}"></canvas><span>${H.DECO[t].n}</span><i>${H.DECO[t].p} 🫧</i></button>`;}).join('')}</div><div class="why" id="swhy">${S.deco.length>=H.DECO_MAX?'花園放滿了':''}</div>`;}
@@ -1181,17 +1202,20 @@ function frame(now){const dt=Math.min(.1,Math.max(0,(now-(last||now))/1000));las
  saveT+=dt;if(saveT>5){saveT=0;store();}cloudT+=dt;if(cloudT>15){cloudT=0;cloudSave();}
  if(cloudPend&&!modal){const p=cloudPend;cloudPend=null;applyCloud(p);}
  draw(dt);requestAnimationFrame(frame);}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){store();cloudSave();}else last=0;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();store();cloudSave();}else{last=0;
+  // 切到別的 App 再回來：照離開多久補算（最多 8 小時）；海底城開著的時候它自己會補，這裡就不重複算
+  if(hiddenAt){const sec=(Date.now()-hiddenAt)/1000;hiddenAt=0;if(sec>2){const r=H.away(S,sec,!!(racing&&racing.type==='city'));store();if(r&&!racing)showAway(r);}}}});
 window.addEventListener('pagehide',()=>{store();cloudSave();});
 /* Kenney UI Pack 的按鈕圖 */
 KK.ui(`.kui button.chip,.kui .big{border-style:solid!important;border-color:transparent!important;border-width:6px 8px 9px!important;border-image:var(--ui-blue) 16 16 20 16 fill / 6px 8px 9px stretch!important;background:none!important;text-shadow:0 1px 0 rgba(0,0,0,.45)}
 .kui .big{border-image-source:var(--ui-yellow)!important;color:#3a2300;text-shadow:none}.kui .big.alt{border-image-source:var(--ui-green)!important;color:#fff}.kui .big.no{border-image-source:var(--ui-grey)!important}#kmute{display:none}`);
-panel();requestAnimationFrame(frame);cloudState='off';
+function showAway(r){if(!r||r.dt<120)return;if(!(r.ready||r.bub||r.el||r.krill||(r.city&&(r.city.pop||r.city.shells))))return;if(modal)return;open('away',r);}
+panel();requestAnimationFrame(frame);cloudState='off';if(awayR)setTimeout(()=>showAway(awayR),400);
 window.__hatchTest={cloud:()=>({state:cloudState,path:cloudPath,pend:!!cloudPend}),cloudSave,racing:()=>racing,goRace,goLeague,endRace,S:()=>S,tapAt,open,close,modal:()=>modal,fx};
 })();
 
 </script>
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v13 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v14 web</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>

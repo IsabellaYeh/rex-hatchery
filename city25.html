@@ -238,12 +238,20 @@ function tick(c,dt,out){c.t+=dt;c.boost=Math.max(0,c.boost-dt);c.gT+=dt;c.iT+=dt
    if(k==='h'&&c.lv[i]<3&&isLinked(c,x,y,s.L)&&happyAt(c,x,y)>=50){const add=CAP[c.lv[i]+1]-CAP[c.lv[i]];if(add>room)continue;
     const p=.22+(near(c,x,y,'n',3)?.2:0)+(happyAt(c,x,y)>=80?.1:0);if(rnd()<p){c.lv[i]++;room-=add;if(c.lv[i]===1)out.push({t:'move',x,y});}}}
   stats(c);for(const m of MS)if(c.pop>=m.pop&&!c.ms[m.k]){c.ms[m.k]=1;out.push({t:'ms',k:m.k,m:m.m});}}
- if(c.iT>=10){c.iT=0;const s=stats(c);const n=Math.round(1+c.pop*.1+s.farms*.5);c.shells=Math.min(99999,c.shells+n);out.push({t:'pay',n});}
+ while(c.iT>=10){c.iT-=10;const s=stats(c);const n=Math.round(1+c.pop*.1+s.farms*.5);c.shells=Math.min(99999,c.shells+n);out.push({t:'pay',n});}
  // 小事件：暖流、迷路的小魚群。點一下就解決，沒點也只是自己離開
  if(c.ev){c.ev.left-=dt;if(c.ev.left<=0){out.push({t:'evgone',k:c.ev.k});c.ev=null;c.evT=50+rnd()*40;}}
  else{c.evT-=dt;if(c.evT<=0){const hs=[],rs=[];for(let i=0;i<c.g.length;i++){if(c.g[i]==='h'&&c.lv[i]>0)hs.push(i);if(c.g[i]==='r')rs.push(i);}
   const warm=hs.length&&(rnd()<.5||!rs.length),pool=warm?hs:rs;if(pool.length){const i=pool[Math.floor(rnd()*pool.length)];c.ev={k:warm?'warm':'fish',x:i%COLS,y:Math.floor(i/COLS),left:25};out.push({t:'ev',k:c.ev.k});}else c.evT=30;}}
  return out;}
+// 離開時間補算（v14，最多 8 小時）：8 秒 8 秒算，補算時不出小事件
+const AWAY_MAX=8*3600;
+function catchUp(c,dt){dt=Math.max(0,Math.min(+dt||0,AWAY_MAX));if(!dt)return {pop:0,shells:0};const p0=c.pop|0,s0=c.shells;c.evT=1e12;let left=dt;
+ let same=0,sig=c.lv.join('');
+ while(left>0){const s=Math.min(8,left);tick(c,s,[]);left-=s;const g=c.lv.join('');same=g===sig?same+1:0;sig=g;
+  if(same>=40&&left>0){// 房子都不再長大了：剩下的時間只算海貝，算快一點
+   const st=stats(c),n=Math.round(1+c.pop*.1+st.farms*.5);c.iT+=left;const k=Math.floor(c.iT/10);c.iT-=k*10;c.shells=Math.min(99999,c.shells+n*k);c.t+=left;c.boost=Math.max(0,c.boost-left);left=0;}}
+ c.evT=50+rnd()*40;stats(c);return {pop:c.pop-p0,shells:Math.round(c.shells-s0)};}
 function tapEvent(c,x,y){if(!c.ev||c.ev.x!==x||c.ev.y!==y)return null;const k=c.ev.k;c.ev=null;c.evT=50+rnd()*40;c.shells+=20;c.boost=60;return {k,shells:20};}
 function pearlsPerMin(c){return Math.min(10,Math.floor(((c&&c.pop)|0)/20));}
 // 存檔：格子和等級各變成一串字
@@ -255,7 +263,7 @@ function load(o){try{o=grow(o);if(!o||o.v!==1||typeof o.g!=='string'||o.g.length
  const c=newCity();for(let i=0;i<COLS*ROWS;i++){const k=o.g[i];c.g[i]=(k==='G'||T[k])?k:'.';const l=+o.lv[i];c.lv[i]=c.g[i]==='h'?Math.max(0,Math.min(3,l|0)):c.g[i]==='f'?Math.min(1,l|0):0;}
  c.g[idx(GATE.x,GATE.y)]='G';for(let i=0;i<COLS*ROWS;i++)if(c.g[i]==='G'&&i!==idx(GATE.x,GATE.y))c.g[i]='.';
  c.shells=Math.max(0,Math.min(99999,+o.shells||0));c.t=Math.max(0,+o.t||0);for(const m of MS)if(o.ms&&o.ms[m.k])c.ms[m.k]=1;stats(c);for(const m of MS)if(c.pop>=m.pop)c.ms[m.k]=1;return c;}catch(_){return null;}}
-root.CITY={COLS,ROWS,GATE,T,CAP,MS,FOOD_PER_FARM,BASE_FOOD,newCity,linked,isLinked,happyAt,stats,build,tick,tapEvent,save,load,pearlsPerMin,canUse,at,idx,setRandom:f=>{rnd=f;}};
+root.CITY={AWAY_MAX,catchUp,COLS,ROWS,GATE,T,CAP,MS,FOOD_PER_FARM,BASE_FOOD,newCity,linked,isLinked,happyAt,stats,build,tick,tapEvent,save,load,pearlsPerMin,canUse,at,idx,setRandom:f=>{rnd=f;}};
 })(typeof window!=='undefined'?window:globalThis);
 
 /* 海底城：畫面、觸控、和孵龍站之間傳存檔 */
@@ -442,13 +450,14 @@ let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,
   updDragons(dt);saveT+=dt;if(saveT>5){saveT=0;save();}}
  for(const f of fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;}fx=fx.filter(f=>f.t<f.life);
  hudT-=dt;if(hudT<=0){hudT=.3;hud();}render(dt);}
-document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true);});
+let hidAt=0;document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();save(true);}
+ else if(hidAt){const sec=(Date.now()-hidAt)/1000;hidAt=0;if(sec>2&&C.catchUp){const r=C.catchUp(city,sec);dirty=true;save(true);if(sec>=60&&(r.pop||r.shells))toast('🌙 你不在的時候：'+(r.pop>0?'多了 '+r.pop+' 位居民、':'')+'賺了 '+r.shells+' 個海貝');}}});
 addEventListener('pagehide',()=>save(true));
 camHome();drawTools();requestAnimationFrame(frame);
-window.__cityTest={cam:()=>({ZM,PX,PY,K,OX,OY}),P:(x,y)=>P(x,y),get city(){return city;},act,setTool:k=>{tool=k;},save,get gotInit(){return gotInit;},get dragons(){return dragons;},start:()=>$('go').onclick()};
+window.__cityTest={cam:()=>({ZM,PX,PY,K,OX,OY}),P:(x,y)=>P(x,y),hide:()=>{hidAt=Date.now()-1;},hideFor:sec=>{hidAt=Date.now()-sec*1000;},get city(){return city;},act,setTool:k=>{tool=k;},save,get gotInit(){return gotInit;},get dragons(){return dragons;},start:()=>$('go').onclick()};
 })();
 
 </script>
-<div style="position:fixed;right:6px;bottom:2px;font-size:11px;opacity:.55;z-index:4;pointer-events:none">2.5D v13</div>
+<div style="position:fixed;right:6px;bottom:2px;font-size:11px;opacity:.55;z-index:4;pointer-events:none">2.5D v14</div>
 </body>
 </html>
