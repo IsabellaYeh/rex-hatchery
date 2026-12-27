@@ -110,6 +110,14 @@ button.chip{background:rgba(20,70,130,.85)}
 .track i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff7bb0);width:calc(var(--p,0)*100%)}
 #raceov{position:fixed;inset:0;z-index:20;background:#04244a}
 #raceov[hidden]{display:none}
+#walkb{position:absolute;right:max(6px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:3;min-height:48px;padding:6px 12px;border-radius:16px;background:rgba(3,18,46,.8);border:2px solid var(--line);font-weight:900;color:#fff;font-size:16px}
+#walkov{position:fixed;inset:0;z-index:15;background:#04244a;display:flex;flex-direction:column}#walkov[hidden]{display:none}
+#wcv{flex:1;width:100%;min-height:0;display:block;touch-action:none}
+#wtop{position:absolute;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));display:flex;gap:6px;align-items:center;z-index:2;pointer-events:none}#wtop>*{pointer-events:auto}
+#wl,#wr{position:absolute;top:45%;z-index:2;width:56px;height:72px;border-radius:18px;background:rgba(3,18,46,.7);border:2px solid var(--line);color:#fff;font-size:28px;font-weight:900}#wl{left:max(6px,env(safe-area-inset-left))}#wr{right:max(6px,env(safe-area-inset-right))}
+#wbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(2,12,32,.85);max-height:42vh;overflow-y:auto}
+.wb{min-height:48px;padding:4px 10px;border-radius:14px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.3);color:#fff;font-weight:800;font-size:15px}.wb small{display:block;font-size:12px;opacity:.8}.wb.on{border-color:var(--gold);background:rgba(255,210,63,.25)}.wb.no{opacity:.4}.wb.sm{min-height:40px;font-size:13px}
+.wbag{display:inline-flex;gap:4px;align-items:center;font-weight:800;background:rgba(255,255,255,.07);border-radius:12px;padding:3px 6px}.wsep{flex-basis:100%;height:0}
 #racef{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 #racex{position:absolute;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));z-index:2;min-height:40px;padding:2px 12px;opacity:.85;border-radius:14px;background:rgba(3,18,46,.8);border:2px solid var(--line);font-weight:800;font-size:15px}
 #racb.lock{opacity:.55}
@@ -144,11 +152,13 @@ button.chip{background:rgba(20,70,130,.85)}
    <span id="sp"></span>
    <button class="chip" id="codexb" aria-label="圖鑑">📖 <b id="nfound">0</b><small>/9</small></button>
    <button class="chip" id="racb" aria-label="任務">🏁</button>
+   <button class="chip" id="labb" aria-label="等蛋時玩">🧪</button>
    <button class="chip" id="stb" aria-label="研究站">🏠 <b id="stn">0</b><small>/5</small></button>
    <button class="chip" id="shopb" aria-label="裝飾">🪸</button>
    <button class="chip" id="sndb" aria-label="聲音">🔊</button>
   </div>
   <div id="toast"></div>
+  <button id="walkb" aria-label="去海藻田和龍的家">🌿 海藻田 ▶</button>
  </div>
  <div id="panel">
   <div id="tip"></div>
@@ -163,6 +173,7 @@ button.chip{background:rgba(20,70,130,.85)}
   <div id="incs"></div>
  </div>
 </div>
+<div id="walkov" hidden><canvas id="wcv" aria-label="海藻田和龍的家"></canvas><div id="wtop"><button class="chip" id="wback">⬅️ 回研究站</button><span class="chip" id="wttl"></span><span id="wsp" style="flex:1"></span><span class="chip">🫧 <b id="wpl">0</b></span></div><button id="wl" aria-label="往左">◀</button><button id="wr" aria-label="往右">▶</button><div id="wbar"></div></div>
 <div id="raceov" hidden><iframe id="racef" title="任務關" allow="autoplay"></iframe><button id="racex" aria-label="回孵龍站">✕ 回孵龍站</button></div>
 <div class="modal" id="mod"><div class="card" id="mcard"></div></div>
 <script>
@@ -617,7 +628,7 @@ const RECIPE={};for(const k of KINDS)RECIPE[key(D[k].r[0],D[k].r[1])]=k;
 function newGame(seed){
  const S={v:1,seed:seed||((Date.now()%1e9)|0),t:0,pearls:0,krill:6,krillT:0,
   el:{water:3,light:2,dark:2,rock:2,metal:2,star:0},elT:{water:0,light:0,dark:0,rock:0,metal:0,star:0},
-  mix:[null,null],inc:[null,null],incN:2,dragons:[],found:{},bubbles:[],deco:[],lamboCd:0,lambo:{x:.5,y:.35,tx:.6,ty:.3},station:0,party:false,allStars:false,race:{runs:0,gold:0,silver:0,bronze:0,best:0},league:{won:0,runs:0},rts:{won:0,runs:0},sea:{found:{},dives:0},shoot:{won:0,runs:0},bub:{won:0,runs:0,best:0},brawl:{won:0,runs:0},snake:{runs:0,best:0},eggs:{runs:0,best:0},city:null,cityT:0,
+  mix:[null,null],inc:[null,null],incN:2,dragons:[],found:{},bubbles:[],deco:[],lamboCd:0,lambo:{x:.5,y:.35,tx:.6,ty:.3},station:0,party:false,allStars:false,race:{runs:0,gold:0,silver:0,bronze:0,best:0},league:{won:0,runs:0},rts:{won:0,runs:0},sea:{found:{},dives:0},shoot:{won:0,runs:0},bub:{won:0,runs:0,best:0},brawl:{won:0,runs:0},snake:{runs:0,best:0},eggs:{runs:0,best:0},lab:{done:{}},farm:{plots:[null,null,null,null,null,null],bag:{kelp:0,coral:0,grape:0,shell:0}},city:null,cityT:0,
   nextId:1,stats:{mix:0,hatch:0,feed:0,pop:0,taps:0},won:false,ev:[]};
  S._r=rng(S.seed);return S;}
 function R(S){if(!S._r)S._r=rng((S.seed+Math.floor(S.t*1000))|0);return S._r();}
@@ -639,6 +650,23 @@ function away(S,dt,noCity){if(!(dt>0))return null;dt=Math.min(dt,AWAY_MAX);
  if(S.city&&!noCity&&!canCity(S)){const C=CTY();const c=C&&C.catchUp&&C.load(S.city);if(c){city=C.catchUp(c,dt);cityApply(S,C.save(c));}}
  tick(S,dt);S.ev=[];
  return {dt,bub:Math.max(0,S.bubbles.length-b.bub),el:Math.max(0,elSum()-b.el),ready:Math.max(0,rdy()-b.ready),krill:Math.max(0,S.krill-b.krill),city};}
+// v15 等蛋小實驗室（lab.html）：每一關第一次過 +8 珍珠和 1 個元素，再玩一次 +2 珍珠
+const LAB_ID=/^(sand|mir|buo|match|sling|pour)[0-3]$/;
+function labReward(S,id){id=String(id||'');if(!LAB_ID.test(id))return null;if(!S.lab)S.lab={done:{}};const first=!S.lab.done[id];
+ if(first){S.lab.done[id]=1;const opts=['water','light','dark','rock','metal'],e=opts[Math.floor(R(S)*opts.length)];S.pearls+=8;S.el[e]=Math.min(EL_HARD,S.el[e]+1);return {first,pearls:8,el:e};}
+ S.pearls+=2;return {first,pearls:2};}
+// v15 海藻田：用元素當種子，等它長大（關掉也會長，最多補 8 小時），收成放進籃子；不會枯掉、沒有每日簽到
+const CROP={water:{k:'kelp',n:'海帶',i:'🌿',grow:120,yield:3},rock:{k:'grape',n:'海葡萄',i:'🍇',grow:300,yield:3},light:{k:'coral',n:'發光珊瑚',i:'🪸',grow:480,yield:2},dark:{k:'shell',n:'黑珍珠貝',i:'🦪',grow:3600,yield:1}};
+const BAG={kelp:{n:'海帶',i:'🌿',use:'krill',v:2,p:1},grape:{n:'海葡萄',i:'🍇',use:'city',v:8,p:2},coral:{n:'發光珊瑚',i:'🪸',use:'pearl',p:4},shell:{n:'黑珍珠貝',i:'🦪',use:'pearl',p:15}};
+function plant(S,i,e){const f=S.farm;if(!f||i<0||i>=f.plots.length)return '沒有這塊田';if(f.plots[i])return '這塊田已經種了';const c=CROP[e];if(!c)return '這個元素種不出東西';if((S.el[e]|0)<1)return '沒有'+EL[e].n+'了';
+ S.el[e]--;f.plots[i]={e,t:0};emit(S,{t:'plant',i,e});return '';}
+function cropReady(p){return !!p&&p.t>=CROP[p.e].grow;}
+function harvest(S,i){const f=S.farm,p=f&&f.plots[i];if(!p)return '這塊田還沒種';if(!cropReady(p))return '還在長';const c=CROP[p.e];f.bag[c.k]=(f.bag[c.k]|0)+c.yield;f.plots[i]=null;emit(S,{t:'harvest',i,k:c.k,n:c.yield});return '';}
+// 用籃子裡的收成：海帶餵磷蝦、海葡萄送去海底城（海貝和開心）、全部都能換珍珠
+function useCrop(S,k,how){const f=S.farm,B=BAG[k];if(!f||!B)return '沒有這個';if((f.bag[k]|0)<1)return '籃子裡沒有'+B.n;
+ if(how==='krill'){if(B.use!=='krill')return '這個不能餵磷蝦';f.bag[k]--;S.krill=Math.min(Math.max(krillMax(S),S.krill)+0,S.krill+B.v);return '';}
+ if(how==='city'){if(B.use!=='city')return '這個不能送去海底城';const C=CTY();if(!S.city||!C||canCity(S))return '海底城還沒開';const c=C.load(S.city);if(!c)return '海底城讀不到';f.bag[k]--;c.shells=Math.min(99999,c.shells+B.v);c.boost=Math.max(c.boost||0,90);S.city=C.save(c);return '';}
+ if(how==='pearl'){f.bag[k]--;S.pearls+=B.p;return '';}return '不知道要怎麼用';}
 function canBuild(S){if(stn(S)>=STATION.length)return '全部蓋好了';if(S.pearls<STATION[stn(S)].p)return '珍珠不夠';return '';}
 function build(S){const w=canBuild(S);if(w)return w;S.pearls-=STATION[stn(S)].p;S.station=stn(S)+1;emit(S,{t:'build',n:S.station,id:STATION[S.station-1].id});
  if(S.station===STATION.length&&!S.party){S.party=true;emit(S,{t:'party'});}return '';}
@@ -724,6 +752,7 @@ function step(S,dt){
   if(d.stage<2)continue;
   if(S.bubbles.length<BUBBLE_MAX){d.pT+=dt;if(d.pT>=pearlEvery(S,d)){d.pT=0;addBubble(S,{kind:'pearl',v:1+d.stars,x:d.x,y:d.y});}}
   if(S.bubbles.length<BUBBLE_MAX){d.eT+=dt;if(d.eT>=ELB_EVERY){d.eT=0;const r=D[d.k].r,e=r[Math.floor(R(S)*2)];addBubble(S,{kind:'el',e,x:d.x,y:d.y});}}}
+ if(S.farm)for(const p of S.farm.plots)if(p&&p.t<CROP[p.e].grow)p.t=Math.min(CROP[p.e].grow,p.t+dt);
  for(const b of S.bubbles){b.age+=dt;b.y=b.y<TOP?Math.min(TOP,b.y+dt*.3):Math.max(TOP,b.y-dt*.012);}}
 function addBubble(S,b){b.id=S.nextId++;b.age=0;b.y=Math.max(TOP,b.y);b.x=Math.max(.06,Math.min(.94,b.x+(R(S)-.5)*.08));S.bubbles.push(b);}
 
@@ -754,11 +783,11 @@ function hint(S){
 
 function save(S){const o={};for(const k in S)if(k!=='ev'&&k[0]!=='_')o[k]=S[k];return JSON.stringify(o);}
 function fixInc(S){if(S._fix){hatch(S,2);S.inc.length=2;S.incN=2;delete S._fix;}}
-function load(str){try{const o=JSON.parse(str);if(!o||o.v!==1||!Array.isArray(o.dragons))return null;o.ev=[];if(o.station==null){o.station=0;o.party=false;o.allStars=false;}if(!o.race)o.race={runs:0,gold:0,silver:0,bronze:0,best:0};if(!o.league)o.league={won:0,runs:0};if(!o.rts)o.rts={won:0,runs:0};if(!o.sea)o.sea={found:{},dives:0};if(!o.shoot)o.shoot={won:0,runs:0};if(!o.bub)o.bub={won:0,runs:0,best:0};if(!o.brawl)o.brawl={won:0,runs:0};if(!o.snake)o.snake={runs:0,best:0};if(o.city){const C=CTY();const c=C&&C.load(o.city);if(C&&!c)o.city=null;}if(!o.eggs)o.eggs={runs:0,best:0};
+function load(str){try{const o=JSON.parse(str);if(!o||o.v!==1||!Array.isArray(o.dragons))return null;o.ev=[];if(o.station==null){o.station=0;o.party=false;o.allStars=false;}if(!o.race)o.race={runs:0,gold:0,silver:0,bronze:0,best:0};if(!o.league)o.league={won:0,runs:0};if(!o.rts)o.rts={won:0,runs:0};if(!o.sea)o.sea={found:{},dives:0};if(!o.shoot)o.shoot={won:0,runs:0};if(!o.bub)o.bub={won:0,runs:0,best:0};if(!o.brawl)o.brawl={won:0,runs:0};if(!o.snake)o.snake={runs:0,best:0};if(o.city){const C=CTY();const c=C&&C.load(o.city);if(C&&!c)o.city=null;}if(!o.eggs)o.eggs={runs:0,best:0};if(!o.lab||typeof o.lab.done!=='object')o.lab={done:{}};if(!o.farm||!Array.isArray(o.farm.plots))o.farm={plots:[null,null,null,null,null,null],bag:{kelp:0,coral:0,grape:0,shell:0}};for(const k of ['kelp','coral','grape','shell'])o.farm.bag[k]=Math.max(0,o.farm.bag[k]|0);
 // 第 3 個孵化器換成「一鍵收泡泡」：舊存檔的第 3 格蛋搬到空格，沒有空格就直接孵出來，珍珠退回
 if(o.incN>2){const g=o.inc[2];o.inc.length=2;o.incN=2;o.pearls+=50;if(g){const j=o.inc.findIndex(x=>!x);if(j>=0)o.inc[j]=g;else{o.inc.push(Object.assign(g,{left:0}));o.incN=3;o._fix=true;}}}if(o._fix)fixInc(o);return o;}catch(_){return null;}}
 
-const API={AWAY_MAX,away,TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
+const API={labReward,CROP,BAG,plant,cropReady,harvest,useCrop,AWAY_MAX,away,TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
  STATION,ALL_STARS,stn,krillMax,elRegen,starTotal,canBuild,build,newGame,tick,result,pickEl,unslot,canMix,mix,tapEgg,hatch,canFeed,feed,pop,tapLambo,canBuyInc,buyInc,canBuyDeco,buyDeco,moveDeco,
  nFound,starOn,elUnlocked,freeInc,dragon,hint,save,load,recipeKey:key,RECIPE,pearlEvery};
 G.HATCH=API;if(typeof module!=='undefined')module.exports=API;
@@ -1064,7 +1093,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v14（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v15（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
@@ -1128,17 +1157,20 @@ $('incs').addEventListener('click',ev=>{audio();const b=ev.target&&ev.target.clo
 $('codexb').addEventListener('click',()=>{audio();open('codex');});
 $('shopb').addEventListener('click',()=>{audio();open('shop');});
 $('stb').addEventListener('click',()=>{audio();open('station');});
+$('labb').addEventListener('click',()=>{audio();goMission({type:'lab'},'lab.html#mission=1&done='+Object.keys((S.lab&&S.lab.done)||{}).join(','));});
 $('racb').addEventListener('click',()=>{audio();open('race');});
 // ---------- 任務關：海底競速（同一個試玩頁裡的 race.html） ----------
 let racing=null,pending=null,cityDirty=false;
 function goRace(k){goMission({type:'race',k},'race.html#mission='+k+'&diff='+H.raceDiff(S));}
 function goLeague(hero,boss){if(H.canLeague(S)||!H.leagueHeroes(S).includes(hero))return;const ally=H.leagueAlly(S,hero,boss);goMission({type:'league',hero,boss},'boss.html#mission='+hero+'&ally='+ally+'&boss='+boss+'&won='+(S.league?S.league.won:0)+'&diff=0');}
-function goMission(r,url){close();racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
+function goMission(r,url){close();racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city|lab)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
 $('racef').src=url;try{if(AC)AC.suspend();}catch(_){}}
 function endRace(){if(!racing)return;racing=null;$('raceov').hidden=true;$('racef').src='about:blank';try{if(AC&&snd)AC.resume();}catch(_){}last=0;lastPanel='';
  if(pending){const p=pending;pending=null;open(p.kind,p.rw);SFX.hatch();}store();}
 $('racex').addEventListener('click',endRace);
-window.addEventListener('message',ev=>{const d=ev.data;const SRC={race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
+window.addEventListener('message',ev=>{const d=ev.data;const SRC={lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
+ if(racing.type==='lab'){if(d.type==='done'){const rw=H.labReward(S,d.id);if(rw){racing.n=(racing.n||0)+1;racing.got=(racing.got||0)+rw.pearls;if(rw.el)racing.el=(racing.el||0)+1;store();}}
+  else if(d.type==='exit'){const r=racing;endRace();if(r.n)toast('🧪 小實驗室：過了 '+r.n+' 關，珍珠 +'+r.got+(r.el?'、元素 +'+r.el:''));cloudSave();}return;}
  if(racing.type==='city'){if(d.type==='ready'){try{f.contentWindow.postMessage({src:'rexhatch',type:'init',city:S.city||null,big:H.bigs(S)},'*');}catch(_){}}
   else if(d.type==='save'){const c=H.cityApply(S,d.city);if(c){store();onEvents();cityDirty=true;}}
   else if(d.type==='exit'){endRace();cloudSave();}return;}
@@ -1210,12 +1242,85 @@ window.addEventListener('pagehide',()=>{store();cloudSave();});
 KK.ui(`.kui button.chip,.kui .big{border-style:solid!important;border-color:transparent!important;border-width:6px 8px 9px!important;border-image:var(--ui-blue) 16 16 20 16 fill / 6px 8px 9px stretch!important;background:none!important;text-shadow:0 1px 0 rgba(0,0,0,.45)}
 .kui .big{border-image-source:var(--ui-yellow)!important;color:#3a2300;text-shadow:none}.kui .big.alt{border-image-source:var(--ui-green)!important;color:#fff}.kui .big.no{border-image-source:var(--ui-grey)!important}#kmute{display:none}`);
 function showAway(r){if(!r||r.dt<120)return;if(!(r.ready||r.bub||r.el||r.krill||(r.city&&(r.city.pop||r.city.shells))))return;if(modal)return;open('away',r);}
+// ---------- v15 走出研究站：海藻田和每條龍的家（另一個畫面，左右游過去） ----------
+const HOMES={little_ancient:{n:'小貝殼窩',bg:['#2a86b8','#0b3c6a'],fav:'kelp',deco:'shells'},rainbow_sea:{n:'彩虹珊瑚礁',bg:['#2fa0d8','#0b4a80'],fav:'coral',deco:'reef'},ancient:{n:'遠古遺跡',bg:['#2b7a8c','#0a3446'],fav:'grape',deco:'ruins'},
+ sixteen_fin:{n:'十六翼光之海溝',bg:['#3a6fd8','#140f4a'],fav:'coral',deco:'rays'},dark_demon:{n:'黑暗海溝',bg:['#2a2856','#05040f'],fav:'shell',deco:'trench'},mech:{n:'彩虹機械工坊',bg:['#3c6c8a','#10283a'],fav:'grape',deco:'gears'},
+ night_king:{n:'月光暗礁',bg:['#26346e','#070b26'],fav:'shell',deco:'moon'},hydra:{n:'萬角岩洞',bg:['#4a5a52','#141c18'],fav:'grape',deco:'cave'},cosmic_king:{n:'星空深淵',bg:['#3b1f6e','#05021a'],fav:'coral',deco:'stars'}};
+const WS=['farm'].concat(H.KINDS);let wOn=false,wIdx=0,wTr=null,wSeed='water',wHearts=[],wLast=0,wDrag=null;
+const wcv=$('wcv'),wc=wcv?wcv.getContext('2d'):null;let WW=800,WH=500,WD=1;
+function wfit(){if(!wcv)return;const r=wcv.getBoundingClientRect();WD=Math.min(2,window.devicePixelRatio||1);WW=Math.max(200,Math.min(2400,r.width||800));WH=Math.max(160,Math.min(2400,r.height||500));const a=Math.round(WW*WD),b=Math.round(WH*WD);if(wcv.width!==a)wcv.width=a;if(wcv.height!==b)wcv.height=b;}
+if(wcv&&window.ResizeObserver)new ResizeObserver(wfit).observe(wcv);
+function walkOpen(){if(!wcv)return;audio();wOn=true;$('walkov').hidden=false;wfit();if(wIdx<0||wIdx>=WS.length)wIdx=0;wTr={from:-1,to:wIdx,t:0};wBar();requestAnimationFrame(wFrame);}
+function walkClose(){wOn=false;$('walkov').hidden=true;store();lastPanel='';}
+function wGo(d){const to=wIdx+d;if(to<0||to>=WS.length){SFX.no();return;}wTr={from:wIdx,to,t:0};wIdx=to;wBar();}
+const fmtT=s=>s>=3600?Math.ceil(s/360)/10+' 小時':s>=60?Math.ceil(s/60)+' 分鐘':Math.ceil(s)+' 秒';
+// 海藻田：6 塊田，2 排 3 塊
+function plotRect(i){const w=Math.min(WW*.26,WH*.34),h=w*.62,gx=(WW-3*w)/4,col=i%3,row=Math.floor(i/3);return {x:gx+col*(w+gx),y:WH*.3+row*(h+WH*.07),w,h};}
+function wBar(){const b=$('wbar');if(!b)return;const k=WS[wIdx];$('wttl').textContent=k==='farm'?'🌿 海藻田':(S.found[k]?'🏡 '+H.D[k].n+'的家：'+HOMES[k].n:'🏡 還沒孵到的龍的家');
+ if(k==='farm'){b.innerHTML=Object.keys(H.CROP).map(e=>{const c=H.CROP[e];return `<button class="wb${wSeed===e?' on':''}" data-seed="${e}">${H.EL[e].i}→${c.i} ${c.n}<small>有 ${S.el[e]|0} 個・${fmtT(c.grow)}</small></button>`;}).join('')+
+  `<span class="wsep"></span>`+Object.keys(H.BAG).map(k2=>{const B=H.BAG[k2],n=S.farm.bag[k2]|0;return `<span class="wbag">${B.i}×${n}${B.use==='krill'?`<button class="wb sm${n?'':' no'}" data-use="${k2}" data-how="krill">🦐 餵磷蝦</button>`:''}${B.use==='city'?`<button class="wb sm${n&&S.city?'':' no'}" data-use="${k2}" data-how="city">🏙️ 送海底城</button>`:''}<button class="wb sm${n?'':' no'}" data-use="${k2}" data-how="pearl">🫧 換 ${B.p}</button></span>`;}).join('');}
+ else if(S.found[k]){const f=HOMES[k].fav,B=H.BAG[f],n=S.farm.bag[f]|0;b.innerHTML=`<span class="wbag">牠最愛吃 ${B.i} ${B.n}（籃子裡有 ${n} 個）</span><button class="wb${n?'':' no'}" data-feed="${k}">${B.i} 餵牠吃</button><span class="wbag">點點牠，牠會很開心</span>`;}
+ else b.innerHTML=`<span class="wbag">孵到${H.D[k].n}，牠就會搬進來</span>`;
+ $('wpl').textContent=S.pearls;}
+$('wbar')&&$('wbar').addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('button');if(!t)return;audio();
+ if(t.dataset.seed){wSeed=t.dataset.seed;SFX.pick();wBar();return;}
+ if(t.dataset.use){const w=H.useCrop(S,t.dataset.use,t.dataset.how);if(w){SFX.no();toast(w);}else{SFX.buy();toast(t.dataset.how==='krill'?'🦐 磷蝦變多了！':t.dataset.how==='city'?'🏙️ 送到海底城了，居民很開心，海貝 +'+H.BAG[t.dataset.use].v:'🫧 珍珠 +'+H.BAG[t.dataset.use].p);store();}wBar();return;}
+ if(t.dataset.feed){const k=t.dataset.feed,f=HOMES[k].fav;if((S.farm.bag[f]|0)<1){SFX.no();toast('先去海藻田種 '+H.BAG[f].n);return;}S.farm.bag[f]--;const p=H.BAG[f].p+3;S.pearls+=p;SFX.eat();toast('😋 '+H.D[k].n+'吃得好開心！珍珠 +'+p);for(let i=0;i<8;i++)wHearts.push({x:WW*.55,y:WH*.45,vx:(Math.random()-.5)*80,vy:-60-Math.random()*60,t:0});store();wBar();}});
+function wTap(x,y){const k=WS[wIdx];
+ if(k==='farm'){for(let i=0;i<6;i++){const r=plotRect(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y-r.h*.6&&y<=r.y+r.h){const p=S.farm.plots[i];
+   if(!p){const w=H.plant(S,i,wSeed);if(w){SFX.no();toast(w);}else{SFX.pick();toast('種下 '+H.CROP[wSeed].n+'，'+fmtT(H.CROP[wSeed].grow)+'後可以收成');}}
+   else if(H.cropReady(p)){const c=H.CROP[p.e];H.harvest(S,i);SFX.grow();toast('收成 '+c.i+' '+c.n+' ×'+c.yield+'，放進籃子了');for(let j=0;j<6;j++)wHearts.push({x:r.x+r.w/2,y:r.y,vx:(Math.random()-.5)*80,vy:-80,t:0,e:c.i});}
+   else{SFX.wob();toast(H.CROP[p.e].n+'還在長，再等 '+fmtT(H.CROP[p.e].grow-p.t));}
+   S.ev=S.ev.filter(q=>q.t!=='plant'&&q.t!=='harvest');store();wBar();return;}}}
+ else if(S.found[k]){const dx=x-WW*.55,dy=y-WH*.45;if(Math.abs(dx)<WW*.25&&Math.abs(dy)<WH*.25){SFX.lambo();for(let i=0;i<5;i++)wHearts.push({x,y,vx:(Math.random()-.5)*60,vy:-50-Math.random()*40,t:0});}}}
+if(wcv){wcv.addEventListener('pointerdown',e=>{audio();const r=wcv.getBoundingClientRect();wDrag={x:e.clientX-(r.left||0),y:e.clientY-(r.top||0),t:T};if(e.preventDefault)e.preventDefault();});
+ wcv.addEventListener('pointerup',e=>{if(!wDrag)return;const r=wcv.getBoundingClientRect(),x=e.clientX-(r.left||0),y=e.clientY-(r.top||0),dx=x-wDrag.x;wDrag=null;
+  if(Math.abs(dx)>70){wGo(dx<0?1:-1);return;}if(Math.abs(dx)<12)wTap(x,y);});}
+$('walkb')&&$('walkb').addEventListener('click',walkOpen);$('wback')&&$('wback').addEventListener('click',()=>{audio();walkClose();});
+$('wl')&&$('wl').addEventListener('click',()=>{audio();wGo(-1);});$('wr')&&$('wr').addEventListener('click',()=>{audio();wGo(1);});
+// 畫一個場景（ox 是左右的位移，換場景時滑動）
+function wScene(k,ox){const c=wc;c.save();c.translate(ox,0);const th=k==='farm'?{bg:['#2f8fc8','#0b3c6a']}:HOMES[k];const g=c.createLinearGradient(0,0,0,WH);g.addColorStop(0,th.bg[0]);g.addColorStop(1,th.bg[1]);c.fillStyle=g;c.fillRect(0,0,WW,WH);
+ c.globalAlpha=.07;c.fillStyle='#e8f7ff';for(let i=0;i<4;i++){const x=(i*.26+.05)*WW+Math.sin(T*.3+i)*20;c.beginPath();c.moveTo(x,0);c.lineTo(x+40,0);c.lineTo(x+140,WH*.85);c.lineTo(x+60,WH*.85);c.fill();}c.globalAlpha=1;
+ const fl=WH*.86;c.fillStyle=k==='farm'?'#d8c28c':k==='dark_demon'||k==='night_king'||k==='cosmic_king'?'#2a2a44':'#b9a274';c.fillRect(0,fl,WW,WH-fl);
+ const dec=th.deco;c.save();
+ if(k==='farm'){for(let i=0;i<6;i++){const r=plotRect(i),p=S.farm.plots[i];c.fillStyle='#8a6d3e';c.beginPath();c.ellipse(r.x+r.w/2,r.y+r.h*.7,r.w/2,r.h*.32,0,0,6.28);c.fill();c.fillStyle='#6e5430';c.beginPath();c.ellipse(r.x+r.w/2,r.y+r.h*.66,r.w*.44,r.h*.24,0,0,6.28);c.fill();
+   if(p){const C=H.CROP[p.e],f=Math.min(1,p.t/C.grow),ready=f>=1;const n=3;for(let j=0;j<n;j++){const px=r.x+r.w*(.25+j*.25),py=r.y+r.h*.66,s=r.h*(.25+.75*f);
+     if(f<.25){c.fillStyle='#7be07b';c.beginPath();c.ellipse(px,py-6,4,8,0,0,6.28);c.fill();}else{c.font=Math.round(s*.9)+'px system-ui';c.textAlign='center';c.textBaseline='bottom';c.fillText(C.i,px+Math.sin(T*2+j)*2,py+4);}}
+    c.fillStyle='rgba(3,18,46,.7)';c.fillRect(r.x+r.w*.1,r.y+r.h*.95,r.w*.8,10);c.fillStyle=ready?'#ffd23f':'#5fe08a';c.fillRect(r.x+r.w*.1,r.y+r.h*.95,r.w*.8*f,10);
+    if(ready){c.font='22px system-ui';c.textAlign='center';c.fillText(Math.floor(T*2)%2?'✨':'👆',r.x+r.w/2,r.y-r.h*.25);}}
+   else{c.fillStyle='rgba(255,255,255,.5)';c.font='16px system-ui';c.textAlign='center';c.fillText('點這裡種 '+H.CROP[wSeed].i,r.x+r.w/2,r.y+r.h*.7);}}}
+ else{// 每條龍的家有自己的裝飾
+  if(dec==='reef'||dec==='shells'){for(let i=0;i<9;i++){c.fillStyle=['#ff7b9c','#ffb84d','#7be07b','#4fc3ff','#ff9df0'][i%5];c.beginPath();c.ellipse(i*WW/8,fl,WW*.05,WH*(.08+(i%3)*.04),0,Math.PI,0);c.fill();}if(dec==='shells'){c.font='26px system-ui';for(let i=0;i<5;i++)c.fillText('🐚',WW*(.1+i*.2),fl+20);}}
+  else if(dec==='ruins'){c.fillStyle='rgba(200,220,210,.35)';for(let i=0;i<4;i++){const x=WW*(.08+i*.25);c.fillRect(x,fl-WH*(.25+(i%2)*.1),WW*.05,WH*(.25+(i%2)*.1));}c.fillRect(WW*.06,fl-WH*.38,WW*.35,WH*.03);}
+  else if(dec==='rays'){c.globalAlpha=.25;for(let i=0;i<6;i++){c.fillStyle=['#ff5d73','#ffa94d','#ffe066','#5fe08a','#4fc3ff','#9a7bff'][i];c.fillRect(0,WH*(.1+i*.05),WW,WH*.03);}c.globalAlpha=1;}
+  else if(dec==='trench'){c.fillStyle='#05040f';c.beginPath();c.moveTo(0,0);c.lineTo(WW*.2,WH);c.lineTo(0,WH);c.fill();c.beginPath();c.moveTo(WW,0);c.lineTo(WW*.8,WH);c.lineTo(WW,WH);c.fill();c.fillStyle='rgba(170,120,255,.6)';for(let i=0;i<8;i++){c.beginPath();c.arc(WW*(.25+i*.07),WH*(.3+Math.sin(T+i)*.1),3,0,6.28);c.fill();}}
+  else if(dec==='gears'){c.strokeStyle='rgba(220,235,245,.4)';c.lineWidth=8;for(let i=0;i<3;i++){const x=WW*(.15+i*.35),y=fl-WH*.12,rr=WH*.08;c.save();c.translate(x,y);c.rotate(T*(i%2?-1:1)*.6);c.beginPath();c.arc(0,0,rr,0,6.28);c.stroke();for(let j=0;j<8;j++){c.rotate(Math.PI/4);c.fillStyle='rgba(220,235,245,.4)';c.fillRect(rr-4,-6,14,12);}c.restore();}}
+  else if(dec==='moon'){c.fillStyle='rgba(255,250,210,.85)';c.beginPath();c.arc(WW*.82,WH*.16,WH*.07,0,6.28);c.fill();c.fillStyle=th.bg[0];c.beginPath();c.arc(WW*.8,WH*.14,WH*.065,0,6.28);c.fill();}
+  else if(dec==='cave'){c.fillStyle='#141c18';c.beginPath();c.moveTo(0,0);c.lineTo(WW,0);c.lineTo(WW,WH*.15);c.quadraticCurveTo(WW/2,WH*.35,0,WH*.15);c.fill();}
+  else if(dec==='stars'){c.fillStyle='#fff';for(let i=0;i<40;i++){c.globalAlpha=.3+.4*Math.sin(T*2+i);c.beginPath();c.arc((i*97%100)/100*WW,(i*53%100)/100*WH*.8,1.5,0,6.28);c.fill();}c.globalAlpha=1;}
+  if(S.found[k]){const im=IMG['s05_'+k];if(im&&im.complete&&im.naturalWidth){const w=Math.min(WW*.55,WH*1.1*(k==='little_ancient'?.6:1)),h=w*im.naturalHeight/im.naturalWidth;c.drawImage(im,WW*.55-w/2,WH*.45-h/2+Math.sin(T*1.5)*8,w,h);}}
+  else{c.fillStyle='rgba(255,255,255,.7)';c.font='64px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('🥚',WW*.55,WH*.5);c.font='18px system-ui';c.fillText('還沒孵到這條龍',WW*.55,WH*.5+56);}}
+ c.restore();
+ // 路標：左右兩邊是什麼
+ c.font='15px system-ui';c.fillStyle='rgba(255,255,255,.75)';c.textBaseline='middle';const i=WS.indexOf(k),nm=j=>j<0?'':WS[j]==='farm'?'🌿 海藻田':(S.found[WS[j]]?H.D[WS[j]].n:'？？？')+'的家';
+ if(i>0){c.textAlign='left';c.fillText('◀ '+nm(i-1),70,fl+(WH-fl)/2);}if(i<WS.length-1){c.textAlign='right';c.fillText(nm(i+1)+' ▶',WW-70,fl+(WH-fl)/2);}
+ c.restore();}
+function wFrame(now){if(!wOn)return;requestAnimationFrame(wFrame);const dt=Math.min(.1,wLast?(now-wLast)/1000:0);wLast=now;const c=wc;c.setTransform(WD,0,0,WD,0,0);
+ if(wTr){wTr.t=Math.min(1,wTr.t+dt*1.4);}const e=wTr?wTr.t*wTr.t*(3-2*wTr.t):1;
+ if(wTr&&wTr.from>=0&&wTr.t<1){const dir=wTr.to>wTr.from?1:-1;wScene(WS[wTr.from],-dir*e*WW);wScene(WS[wTr.to],dir*(1-e)*WW);}else wScene(WS[wIdx],0);
+ // Rex 和 Lambo：換場景時一起游過去，平常在左下角
+ const sw=wTr&&wTr.t<1,rx=sw?WW*(.15+.2*Math.sin(wTr.t*Math.PI)):WW*.14,ry=WH*.78+Math.sin(T*3)*4,rk=sw?(Math.floor(T*8)%2?'rex_walk1':'rex_walk2'):'rex_idle',lk=sw?(Math.floor(T*8)%2?'lambo_walk1':'lambo_walk2'):'lambo_idle';
+ const s=Math.min(64,Math.max(40,WW*.07));c.imageSmoothingEnabled=false;if(IMG[rk]&&IMG[rk].naturalWidth)c.drawImage(IMG[rk],rx-s/2,ry-s/2,s,s);if(IMG[lk]&&IMG[lk].naturalWidth)c.drawImage(IMG[lk],rx+s*.4,ry-s*1.1+Math.sin(T*4)*3,s*.8,s*.8);c.imageSmoothingEnabled=true;
+ for(const h of wHearts){h.t+=dt;h.x+=h.vx*dt;h.y+=h.vy*dt;c.globalAlpha=Math.max(0,1-h.t);c.font='24px system-ui';c.textAlign='center';c.fillText(h.e||'💗',h.x,h.y);}c.globalAlpha=1;wHearts=wHearts.filter(h=>h.t<1);
+ if(Math.floor(T*2)!==Math.floor((T-dt)*2))wBar();}
+window.__walkTest={open:walkOpen,close:walkClose,go:wGo,tap:wTap,get idx(){return wIdx;},set seed(v){wSeed=v;},plotRect,get on(){return wOn;},WS};
+
 panel();requestAnimationFrame(frame);cloudState='off';if(awayR)setTimeout(()=>showAway(awayR),400);
 window.__hatchTest={cloud:()=>({state:cloudState,path:cloudPath,pend:!!cloudPend}),cloudSave,racing:()=>racing,goRace,goLeague,endRace,S:()=>S,tapAt,open,close,modal:()=>modal,fx};
 })();
 
 </script>
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v14 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v15 web</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
