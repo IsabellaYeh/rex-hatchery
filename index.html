@@ -495,24 +495,25 @@ const DECO={
 const DECO_MAX=12;
 // 後期目標：用珍珠一步一步擴建研究站（照順序蓋），每一步都有小幫助，最後一步開五龍聯盟慶典
 const STATION=[
- {id:'lamp',n:'深海燈塔',p:60,perk:'Lambo 找元素更快'},
- {id:'window',n:'大觀測窗',p:120,perk:'磷蝦最多 12 隻'},
- {id:'pool',n:'龍寶寶泳池',p:180,perk:'蛋孵得更快'},
- {id:'lab',n:'元素實驗室',p:270,perk:'元素補得更快'},
- {id:'dome',n:'彩虹大圓頂',p:400,perk:'五龍聯盟慶典！'}
+ {id:'lamp',n:'深海燈塔',p:30,perk:'Lambo 找元素更快'},
+ {id:'window',n:'大觀測窗',p:60,perk:'磷蝦最多 12 隻'},
+ {id:'pool',n:'龍寶寶泳池',p:90,perk:'蛋孵得更快'},
+ {id:'lab',n:'元素實驗室',p:140,perk:'元素補得更快'},
+ {id:'dome',n:'彩虹大圓頂',p:200,perk:'五龍聯盟慶典！'}
 ];
 const ALL_STARS=9*3;
 // 任務關：海底競速。蓋好深海燈塔、而且有一條大龍就能出發；不管第幾名都有獎品
-const RACE_STEP=1;
+const RACE_STEP=0; // v10（使用者：要降低關卡）各關提早開放
+const needSt=n=>'蓋好 🏠 '+STATION[n-1].n+' 就能出發';
 const RACE_PEARL=[30,24,18,14,12,10];
-function canRace(S){if(stn(S)<RACE_STEP)return '蓋好 🏠 深海燈塔 就能出發';if(!S.dragons.some(d=>d.stage>=2))return '先養大一條龍';return '';}
+function canRace(S){if(stn(S)<RACE_STEP)return needSt(RACE_STEP);if(!S.dragons.some(d=>d.stage>=2))return '先養大一條龍';return '';}
 // 任務關 2：巨龍聯盟挑戰。蓋好大觀測窗才開放。前 3 關打贏，對手就變成夥伴（可以騎去下一關）；第 4 關是守住防線，混沌宇宙龍王沒有被打倒
-const LEAGUE_STEP=2;
+const LEAGUE_STEP=1;
 const LEAGUE=['dark_demon','night_king','hydra','cosmic_king'];
 const LEAGUE_HERO=['sixteen_fin','rainbow_sea','ancient','mech','little_ancient'];
 const lg=S=>S.league||(S.league={won:0,runs:0});
 function leagueHeroes(S){return S.dragons.filter(d=>d.stage>=2&&(LEAGUE_HERO.includes(d.k)||(LEAGUE.indexOf(d.k)>=0&&LEAGUE.indexOf(d.k)<3&&lg(S).won>LEAGUE.indexOf(d.k)))).map(d=>d.k);}
-function canLeague(S){if(stn(S)<LEAGUE_STEP)return '蓋好 🏠 大觀測窗 就能挑戰';if(!leagueHeroes(S).length)return '先養大一條：彩虹十六翼海龍、彩虹海龍、遠古海龍、彩虹機械龍或遠古小海龍';return '';}
+function canLeague(S){if(stn(S)<LEAGUE_STEP)return needSt(LEAGUE_STEP);if(!leagueHeroes(S).length)return '先養大一條：彩虹十六翼海龍、彩虹海龍、遠古海龍、彩虹機械龍或遠古小海龍';return '';}
 function leagueAlly(S,hero,boss){const o=leagueHeroes(S).filter(k=>k!==hero&&k!==boss);return o.length?o[0]:'none';}
 const LEAGUE_PEARL=[40,50,60,100];
 function leagueReward(S,hero,boss,win){
@@ -525,19 +526,19 @@ function leagueReward(S,hero,boss,win){
  for(const t of rw.deco)S.deco.push({id:S.nextId++,t,x:.15+R(S)*.7,y:.75+R(S)*.18});
  emit(S,{t:'league',rw});return rw;}
 // 任務關 3：深海基地大作戰（三龍的試煉）。泳池蓋好、Rex 的彩虹十六翼海龍和另外 2 條幫手龍長大才開放
-const RTS_STEP=3;
+const RTS_STEP=2;
 const RTS_HELP={little_ancient:'little',rainbow_sea:'rainbow',ancient:'ancient',mech:'mech'};
 const rtsOwn=S=>S.dragons.filter(d=>d.stage>=2&&RTS_HELP[d.k]).map(d=>RTS_HELP[d.k]);
-function canRts(S){if(stn(S)<RTS_STEP)return '蓋好 🏠 龍寶寶泳池 就能出發';if(!S.dragons.some(d=>d.k==='sixteen_fin'&&d.stage>=2))return '先養大彩虹十六翼海龍（Rex 要騎牠）';
+function canRts(S){if(stn(S)<RTS_STEP)return needSt(RTS_STEP);if(!S.dragons.some(d=>d.k==='sixteen_fin'&&d.stage>=2))return '先養大彩虹十六翼海龍（Rex 要騎牠）';
  if(rtsOwn(S).length<2)return '再養大 2 條幫手龍：遠古小海龍、彩虹海龍、遠古海龍或彩虹機械龍';return '';}
 function rtsReward(S,win){if(canRts(S))return null;const T=S.rts||(S.rts={won:0,runs:0}),first=!!win&&!T.won;T.runs++;if(win)T.won++;
  const rw={win:!!win,first,pearls:win?(first?100:60):15,el:win?{dark:first?3:2,rock:first?3:2,metal:first?3:2}:{dark:1,metal:1},deco:first?['crystal']:[]};
  S.pearls+=rw.pearls;for(const e in rw.el)S.el[e]=Math.min(EL_HARD,S.el[e]+rw.el[e]);
  for(const t of rw.deco)S.deco.push({id:S.nextId++,t,x:.15+R(S)*.7,y:.75+R(S)*.18});emit(S,{t:'rts',rw});return rw;}
 // 任務關 4：深海探險。元素實驗室蓋好才開放；找到的深海生物記進生物圖鑑，帶回元素
-const SEA_STEP=4;
+const SEA_STEP=1;
 const SEA=(typeof SEA_LIFE!=='undefined'?SEA_LIFE:(G.SEA_LIFE||[]));
-function canSea(S){if(stn(S)<SEA_STEP)return '蓋好 🏠 元素實驗室 就能出發';return '';}
+function canSea(S){if(stn(S)<SEA_STEP)return needSt(SEA_STEP);return '';}
 function seaReward(S,ids,metal){if(canSea(S))return null;const F=(S.sea||(S.sea={found:{},dives:0})).found;S.sea.dives++;
  const rw={found:[],fresh:[],pearls:0,el:{},deco:[]};const seen={};
  for(const id of (Array.isArray(ids)?ids:[])){const c=SEA.find(x=>x.id===id);if(!c||seen[id])continue;seen[id]=1;rw.found.push(id);
@@ -547,10 +548,10 @@ function seaReward(S,ids,metal){if(canSea(S))return null;const F=(S.sea||(S.sea=
  S.pearls+=rw.pearls;for(const e in rw.el)S.el[e]=Math.min(EL_HARD,S.el[e]+rw.el[e]);
  for(const t of rw.deco)S.deco.push({id:S.nextId++,t,x:.15+R(S)*.7,y:.75+R(S)*.18});emit(S,{t:'sea',rw});return rw;}
 // 任務關 5：深海巨龍射擊（元素實驗室蓋好、有一條大龍）；任務關 6：泡泡小龍（彩虹大圓頂蓋好、有一條大龍）
-const SHOOT_STEP=4,BUB_STEP=5;
+const SHOOT_STEP=2,BUB_STEP=3;
 const bigs=S=>S.dragons.filter(d=>d.stage>=2).map(d=>d.k);
-function canShoot(S){if(stn(S)<SHOOT_STEP)return '蓋好 🏠 元素實驗室 就能出發';if(!bigs(S).length)return '先養大一條龍';return '';}
-function canBub(S){if(stn(S)<BUB_STEP)return '蓋好 🏠 彩虹大圓頂 就能出發';if(!bigs(S).length)return '先養大一條龍';return '';}
+function canShoot(S){if(stn(S)<SHOOT_STEP)return needSt(SHOOT_STEP);if(!bigs(S).length)return '先養大一條龍';return '';}
+function canBub(S){if(stn(S)<BUB_STEP)return needSt(BUB_STEP);if(!bigs(S).length)return '先養大一條龍';return '';}
 function addRw(S,rw){S.pearls+=rw.pearls;for(const e in rw.el)S.el[e]=Math.min(EL_HARD,S.el[e]+rw.el[e]);for(const t of rw.deco)S.deco.push({id:S.nextId++,t,x:.15+R(S)*.7,y:.75+R(S)*.18});}
 function shootReward(S,ride,win,got){if(canShoot(S)||!bigs(S).includes(ride))return null;const T=S.shoot||(S.shoot={won:0,runs:0}),first=!!win&&!T.won;T.runs++;if(win)T.won++;
  const g=Math.max(0,Math.min(40,got|0)),rw={ride,win:!!win,first,pearls:(win?50:10)+g,el:{},deco:first?['school']:[]};for(const e of D[ride].r)rw.el[e]=(rw.el[e]||0)+(win?2:1);
@@ -560,25 +561,25 @@ function bubReward(S,ride,win,cleared,got,el){if(canBub(S)||!bigs(S).includes(ri
  for(const e of ['water','light','rock','dark','metal'])if(el&&el[e])rw.el[e]=Math.max(0,Math.min(5,el[e]|0));
  addRw(S,rw);emit(S,{t:'bub',rw});return rw;}
 // 任務關 7：巨龍競技場（彩虹大圓頂蓋好、養大兩條龍）：騎一條自己養大的龍，跟另一條養大的龍來一場練習賽
-const BRAWL_STEP=5;
-function canBrawl(S){if(stn(S)<BRAWL_STEP)return '蓋好 🏠 彩虹大圓頂 就能出發';if(bigs(S).length<2)return '養大兩條龍，就能讓牠們來練習賽';return '';}
+const BRAWL_STEP=3;const CITY_STEP=4;
+function canBrawl(S){if(stn(S)<BRAWL_STEP)return needSt(BRAWL_STEP);if(bigs(S).length<2)return '養大兩條龍，就能讓牠們來練習賽';return '';}
 function brawlFoe(S,ride){const o=bigs(S).filter(k=>k!==ride);if(!o.length)return null;const n=(S.brawl&&S.brawl.runs)|0;return o[n%o.length];}
 function brawlReward(S,ride,foe,win,ko){if(canBrawl(S)||!bigs(S).includes(ride)||!bigs(S).includes(foe)||ride===foe)return null;const T=S.brawl||(S.brawl={won:0,runs:0}),first=!!win&&!T.won;T.runs++;if(win)T.won++;
  const k=Math.max(0,Math.min(3,ko|0)),rw={ride,foe,win:!!win,first,ko:k,pearls:(win?45:10)+k*3,el:{},deco:first?['arena']:[]};for(const e of D[ride].r)rw.el[e]=(rw.el[e]||0)+(win?2:1);
  addRw(S,rw);emit(S,{t:'brawl',rw});return rw;}
 // 任務關 8：海底貪食龍（玩過一次泡泡小龍）；任務關 9：元素蛋堆堆樂（玩過一次貪食龍）
-function canSnake(S){if(stn(S)<BUB_STEP)return '蓋好 🏠 彩虹大圓頂 就能出發';if(!bigs(S).length)return '先養大一條龍';if(!(S.bub&&S.bub.runs))return '先玩一次 🫧 泡泡小龍 就會開放';return '';}
+function canSnake(S){if(stn(S)<BUB_STEP)return needSt(BUB_STEP);if(!bigs(S).length)return '先養大一條龍';if(!(S.bub&&S.bub.runs))return '先玩一次 🫧 泡泡小龍 就會開放';return '';}
 function snakeReward(S,ride,len,gold){if(canSnake(S)||!bigs(S).includes(ride))return null;const T=S.snake||(S.snake={runs:0,best:0}),L=Math.max(3,Math.min(60,len|0)),g=Math.max(0,Math.min(6,gold|0));T.runs++;T.best=Math.max(T.best,L);
  const prize=L>=15&&!T.prize;if(prize)T.prize=1;const rw={ride,len:L,win:L>=30,best:T.best,pearls:Math.min(80,(L-3)*2)+g*4,el:{},deco:prize?['krill']:[]};const n=Math.min(4,Math.floor(L/8));if(n)for(const e of D[ride].r)rw.el[e]=(rw.el[e]||0)+n;
  addRw(S,rw);emit(S,{t:'snake',rw});return rw;}
-function canEggs(S){if(stn(S)<BUB_STEP)return '蓋好 🏠 彩虹大圓頂 就能出發';if(!(S.snake&&S.snake.runs))return '先玩一次 🦐 海底貪食龍 就會開放';return '';}
+function canEggs(S){if(stn(S)<BUB_STEP)return needSt(BUB_STEP);if(!(S.snake&&S.snake.runs))return '先玩一次 🦐 海底貪食龍 就會開放';return '';}
 function eggReward(S,best,babies,cleared){if(canEggs(S))return null;const T=S.eggs||(S.eggs={runs:0,best:0}),sc=Math.max(0,Math.min(99999,best|0)),b=Math.max(0,Math.min(10,babies|0));T.runs++;T.best=Math.max(T.best,sc);
  const prize=sc>=500&&!T.prize;if(prize)T.prize=1;const rw={score:sc,best:T.best,babies:b,pearls:Math.min(80,Math.floor(sc/20))+b*3,el:{},deco:prize?['nest']:[]};
  for(const e of ['water','light','rock','dark']){const n=Math.min(5,Math.floor(((cleared&&cleared[e])|0)/8));if(n>0)rw.el[e]=n;}
  addRw(S,rw);emit(S,{t:'eggs',rw});return rw;}
-// 海底城：研究站全部蓋好（彩虹大圓頂）就開放。城的規則在 city/logic.js（window.CITY），這裡只檢查存檔、算人口給的珍珠
+// 海底城：蓋好元素實驗室（第 4 步）就開放（v10 提早）。城的規則在 city/logic.js（window.CITY），這裡只檢查存檔、算人口給的珍珠
 const CTY=()=>(typeof window!=='undefined'?window:globalThis).CITY||null;
-function canCity(S){if(stn(S)<BUB_STEP)return '研究站全部蓋好（🏠 彩虹大圓頂）就開放';return '';}
+function canCity(S){if(stn(S)<CITY_STEP)return '蓋好 🏠 '+STATION[CITY_STEP-1].n+' 就開放';return '';}
 function cityApply(S,o){const C=CTY();if(!C||canCity(S))return null;const c=C.load(o);if(!c)return null;S.city=C.save(c);
  if(c.ms.star&&!S.cityStar){S.cityStar=1;addRw(S,{pearls:50,el:{},deco:['citystar']});emit(S,{t:'citystar'});}return c;}
 function cityPerMin(S){const C=CTY();return C&&S.city?C.pearlsPerMin(S.city):0;}
@@ -850,8 +851,9 @@ function drawBg(){
  if(n>=3){const px=W*.6,py=Hh*.9;ctx.save();ctx.fillStyle='#9aa9b8';ctx.beginPath();ctx.ellipse(px,py,W*.16,Hh*.045,0,0,6.28);ctx.fill();ctx.fillStyle='#4fc3ff';ctx.beginPath();ctx.ellipse(px,py,W*.14,Hh*.033,0,0,6.28);ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(px+Math.sin(T+i)*W*.04,py,W*.03,Hh*.008,0,0,6.28);ctx.stroke();}ctx.restore();}
  if(n>=4){const qx=sx-sr*.2,qy=sy;ctx.save();ctx.globalAlpha=.65;ctx.fillStyle='#8fd6c6';ctx.beginPath();ctx.ellipse(qx-sr*1.1,qy,sr*.6,sr*.55,0,Math.PI,0);ctx.fill();ctx.globalAlpha=1;
-  ctx.globalAlpha=.7;for(let i=0;i<4;i++){const c=['#3fb6ff','#ffe066','#8a6cff','#ff9df0'][i];ctx.fillStyle=c;ctx.fillRect(qx-sr*1.1+(i-1.5)*sr*.2-sr*.035,qy-sr*.3,sr*.07,sr*.07);}ctx.restore();}
- if(n>=5){ctx.save();ctx.lineWidth=Math.max(4,sr*.09);['#ff5d73','#ffa94d','#ffe066','#5fe08a','#4fc3ff','#9a7bff'].forEach((c,i)=>{ctx.strokeStyle=c;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(sx+sr*.6,sy,sr*(1.9-i*.12),Math.PI,0);ctx.stroke();});ctx.restore();}
+  for(let i=0;i<4;i++){const c=['#3fb6ff','#ffe066','#8a6cff','#ff9df0'][i];ctx.fillStyle=c;ctx.beginPath();ctx.arc(qx-sr*1.1+(i-1.5)*sr*.2,qy-sr*.25-Math.abs(Math.sin(T*2+i))*sr*.15,sr*.06,0,6.28);ctx.fill();}ctx.restore();}
+ if(n>=5){ctx.save();ctx.lineWidth=Math.max(4,sr*.09);['#ff5d73','#ffa94d','#ffe066','#5fe08a','#4fc3ff','#9a7bff'].forEach((c,i)=>{ctx.strokeStyle=c;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(sx+sr*.6,sy,sr*(1.9-i*.12),Math.PI,0);ctx.stroke();});ctx.restore();
+  if(Math.random()<.15)fx.push({x:Math.random()*W,y:-5,vx:(Math.random()-.5)*20,vy:30+Math.random()*30,life:4,t:0,col:['#ff5d73','#ffe066','#5fe08a','#4fc3ff','#ff9df0'][Math.floor(Math.random()*5)],kind:'conf'});}
  // 沙地
  const sy0=Hh*.8;
  if(KK.ok('f_terrain_sand_top_a')&&typeof document.createElement==='function'){// 沙地和遠景：Kenney Fish Pack（CC0），尺寸變了才重畫
@@ -862,7 +864,7 @@ function drawBg(){
  ctx.fillStyle='rgba(160,130,80,.35)';for(let i=0;i<14;i++){ctx.beginPath();ctx.arc((i*97%100)/100*W,sy0+12+(i*37%20)/20*(Hh-sy0-14),3,0,6.28);ctx.fill();}}
  if(!fishes||fishes.W!==W)fishes=KK.fishSchool(6,W,Hh*.12,Hh*.68);KK.drawFish(ctx,fishes,.016,T,.4);
  // 背景小泡泡
- for(let i=0;i<3;i++){const y=Hh-((T*14+i*170)%(Hh+40)),x=((i*37+20)%100)/100*W+Math.sin(T+i)*8,r=2+i%2;ctx.globalAlpha=.25;if(!KK.bubble(ctx,x,y,r)){ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(x,y,r,0,6.28);ctx.fill();}ctx.globalAlpha=1;}}
+ for(let i=0;i<10;i++){const y=Hh-((T*20+i*90)%(Hh+40)),x=((i*53)%100)/100*W+Math.sin(T+i)*8,r=2+i%3;ctx.globalAlpha=.5;if(!KK.bubble(ctx,x,y,r)){ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(x,y,r,0,6.28);ctx.fill();}ctx.globalAlpha=1;}}
 function drawDeco(c,t,x,y,s,tm){
  // 海草和珊瑚換成 Kenney Fish Pack 的圖（會輕輕擺動）；其他裝飾還是原本畫的
  if((t==='seaweed'||t==='coral')&&KK.ok('f_seaweed_green_c')){c.save();c.translate(x,y);c.rotate(Math.sin(tm*1.4+x*.01)*.06);KK.draw(c,t==='seaweed'?'f_seaweed_green_d':'f_seaweed_pink_c',0,-s*.45,s*.95,s*.95);c.restore();return;}
@@ -1036,7 +1038,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v9（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/27-v10（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
@@ -1178,7 +1180,7 @@ window.__hatchTest={cloud:()=>({state:cloudState,path:cloudPath,pend:!!cloudPend
 })();
 
 </script>
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v9 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/27-v10 web</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
