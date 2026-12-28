@@ -1,5 +1,5 @@
 // 離線快取：網頁先上網拿最新版，連不上才用快取，所以推新版後重新整理就會載入
-const CACHE='rex-hatchery-1227-v15';
+const CACHE='rex-hatchery-1228-v18';
 const PRE=["./", "boss.html", "brawl.html", "bubble-v4.html", "city25.html", "eggs.html", "explore.html", "index.html", "lab.html", "race.html", "rts-v11.html", "shoot.html", "snake.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(PRE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
