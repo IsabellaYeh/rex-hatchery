@@ -1255,7 +1255,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/28-v18（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/28-v19（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
@@ -1289,11 +1289,11 @@ mod.addEventListener('click',ev=>{audio();const t=ev.target&&ev.target.closest&&
  if(a.cx&&H.D[a.cx])return open('codex',a.cx);
  if(a.race&&H.D[a.race]){goRace(a.race);return;}
  if(a.sh&&H.D[a.sh]){if(!H.canShoot(S))goMission({type:'shoot',ride:a.sh},'shoot.html#mission=1&ride='+a.sh+'&diff=0');return;}
- if(a.sn&&H.D[a.sn]){if(!H.canSnake(S))goMission({type:'snake',ride:a.sn},'snake.html#mission=1&ride='+a.sn);return;}
+ if(a.sn&&H.D[a.sn]){if(!H.canSnake(S))goMission({type:'snake',ride:a.sn},'snake-v2.html#mission=1&ride='+a.sn);return;}
  if(a.act==='city'){if(!H.canCity(S))goMission({type:'city'},'city25.html#mission=1');return;}
- if(a.act==='eggs'){if(!H.canEggs(S))goMission({type:'eggs'},'eggs.html#mission=1');return;}
- if(a.br&&H.D[a.br]){if(!H.canBrawl(S)){const foe=H.brawlFoe(S,a.br);if(foe)goMission({type:'brawl',ride:a.br,foe},'brawl.html#mission=1&p='+a.br+'&o='+foe);}return;}
- if(a.bu&&H.D[a.bu]){if(!H.canBub(S))goMission({type:'bub',ride:a.bu},'bubble-v4.html#mission=1&ride='+a.bu);return;}
+ if(a.act==='eggs'){if(!H.canEggs(S))goMission({type:'eggs'},'eggs-v2.html#mission=1');return;}
+ if(a.br&&H.D[a.br]){if(!H.canBrawl(S)){const foe=H.brawlFoe(S,a.br);if(foe)goMission({type:'brawl',ride:a.br,foe},'brawl-v2.html#mission=1&p='+a.br+'&o='+foe);}return;}
+ if(a.bu&&H.D[a.bu]){if(!H.canBub(S))goMission({type:'bub',ride:a.bu},'bubble-v5.html#mission=1&ride='+a.bu);return;}
  if(a.act==='backup')return open('backup');
  if(a.act==='bcopy'){const t=$('bcode'),msg=$('bmsg');const code=backupCode();try{navigator.clipboard.writeText(code).then(()=>{if(msg)msg.textContent='複製好了！記得貼到安全的地方存起來';},()=>{if(t&&t.select)t.select();if(msg)msg.textContent='沒辦法自動複製，請長按上面的字自己複製';});}catch(_){if(t&&t.select)t.select();if(msg)msg.textContent='沒辦法自動複製，請長按上面的字自己複製';}return;}
  if(a.act==='bload'){const inp=$('bin'),txt=(inp&&inp.value!=null?inp.value:modal.pend)||'';const r=readBackup(txt);
@@ -1795,7 +1795,7 @@ window.__hatchTest={cloud:()=>({state:cloudState,path:cloudPath,pend:!!cloudPend
 })();
 
 </script>
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/28-v18 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/28-v19 web</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>

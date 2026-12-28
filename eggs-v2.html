@@ -33,17 +33,19 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:none}
 .opt{min-height:48px;padding:6px 18px;border-radius:14px;background:rgba(255,255,255,.14);font-weight:800;margin:6px;touch-action:manipulation}
 #err{position:fixed;left:12px;right:12px;top:40%;z-index:9;display:none;background:#5a0b1e;border:2px solid #ff8fb1;border-radius:14px;padding:12px;text-align:center;font-weight:800}
 #ver{position:fixed;left:6px;bottom:2px;font-size:11px;opacity:.5;z-index:4;pointer-events:none}
+/* 觸控模式（預設）：沒有按鈕，整個畫面都是遊戲；body.btns 才顯示按鈕 */
+body:not(.btns) .pad{display:none!important}body:not(.btns) #stage{left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="cv" aria-label="元素蛋堆堆樂的畫面"></canvas></div>
-<div id="hud"><span class="chip">⭐ <b id="score">0</b></span><span class="chip">🐣 <b id="babies">0</b></span><span id="sp"></span><button class="chip" id="quit" aria-label="結束這一場">🏠 結束</button><button class="chip" id="sndb" aria-label="聲音">🔊</button></div>
+<div id="hud"><span class="chip">⭐ <b id="score">0</b></span><span class="chip">🐣 <b id="babies">0</b></span><span id="sp"></span><button class="chip" id="quit" aria-label="結束這一場">🏠 結束</button><button class="chip" id="ctlb" style="touch-action:manipulation">🎮 改成按鈕</button><button class="chip" id="sndb" aria-label="聲音">🔊</button></div>
 <div class="pad" id="padl"><button id="bl" aria-label="往左">◀</button><button id="br" aria-label="往右">▶</button></div>
 <div class="pad" id="padr"><button id="bdown" aria-label="快點掉下去">▼</button><button id="brot" aria-label="轉方向">⟳</button></div>
 <div id="toast"></div><div id="err"></div><div id="ver">v5</div>
 <div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo 深海孵龍站</small>🥚 元素蛋堆堆樂</h1>
  <p>兩顆一組的元素蛋會慢慢掉進珊瑚蛋窩。左右移動、轉方向，讓 4 顆以上一樣顏色的蛋碰在一起，牠們就會孵化消掉。消掉以後上面的蛋掉下來又連成一串，就是連鎖，會跳出龍寶寶！</p>
- <button class="go" id="go">出發！</button><p style="font-size:13px;opacity:.7">◀ ▶ 移動，⟳ 轉方向，按住 ▼ 掉快一點。也可以在畫面上左右滑、點一下轉方向、往下滑。電腦：方向鍵、↑ 或空白鍵轉方向。</p></div></div>
+ <button class="go" id="go">出發！</button><p style="font-size:13px;opacity:.7">手指在畫面上左右拖，蛋就跟著手指走；點一下轉方向；往下滑掉快一點。想用按鈕就按右上角 🎮。電腦：方向鍵、↑ 或空白鍵轉方向。</p></div></div>
 <div class="ov" id="end"><div class="box"><h1 id="etitle"></h1><p id="esub"></p><button class="go" id="again">再玩一次</button><button class="opt" id="tohome">回選單</button></div></div>
 <script>
 addEventListener('error',e=>{const b=document.getElementById('err');if(b){b.style.display='block';b.textContent='畫面出了問題，請重新整理再試一次。（'+(e&&e.message||'')+'）';}});
@@ -290,8 +292,14 @@ $('brot').addEventListener('pointerdown',e=>{audio();rotate();if(e&&e.preventDef
 // 在畫面上：左右滑移動（每滑一格的距離走一格）、點一下轉方向、往下滑掉快一點
 let sw=null;stage.addEventListener('pointerdown',e=>{audio();sw={x:e.clientX,y:e.clientY,moved:false};if(e.preventDefault)e.preventDefault();});
 stage.addEventListener('pointermove',e=>{if(!sw)return;const step=Math.max(18,CS*K*.8),dx=e.clientX-sw.x,dy=e.clientY-sw.y;
- if(Math.abs(dx)>=step&&Math.abs(dx)>Math.abs(dy)){move(dx>0?1:-1);sw.x=e.clientX;sw.moved=true;}else if(dy>step){swDown=true;sw.moved=true;}});
+ if(Math.abs(dx)>=step*.6&&Math.abs(dx)>Math.abs(dy)){sw.moved=true;sw.drag=true;}
+ if(sw.drag&&G&&G.cur){const r=stage.getBoundingClientRect(),col=Math.floor(((e.clientX-(r.left||0)-OX)/K-WX)/CS);let n=0;while(G.cur&&G.cur.x!==Math.max(0,Math.min(COLS-1,col))&&n++<COLS){if(!move(G.cur.x<col?1:-1))break;}sw.x=e.clientX;}
+ else if(dy>step&&dy>Math.abs(dx)){swDown=true;sw.moved=true;}});
 const swEnd=()=>{if(sw&&!sw.moved)rotate();sw=null;swDown=false;};stage.addEventListener('pointerup',swEnd);stage.addEventListener('pointercancel',()=>{sw=null;swDown=false;});
+// 觸控（預設）／按鈕：右上角可以切換，鍵盤一直都能用
+let ctlMode='touch';try{if(localStorage.getItem('rexeggs_ctl')==='btn')ctlMode='btn';}catch(_){}
+function setCtl(m){ctlMode=m;{const B=document.body;if(B&&B.classList&&B.classList.toggle)B.classList.toggle('btns',m==='btn');}const b=$('ctlb');if(b)b.textContent=m==='btn'?'👆 改成觸控':'🎮 改成按鈕';try{localStorage.setItem('rexeggs_ctl',m);}catch(_){}setTimeout(fit,0);fit();}
+$('ctlb')&&$('ctlb').addEventListener('click',()=>{audio();setCtl(ctlMode==='btn'?'touch':'btn');});setCtl(ctlMode);
 $('quit').onclick=()=>{if(G&&!G.over&&G.state!=='shown')gameOver();};
 $('sndb').onclick=()=>{snd=!snd;$('sndb').textContent=snd?'🔊':'🔇';if(snd)audio();};
 function showEnd(){const g=G;$('etitle').textContent=g.score>=500?'🎉 好厲害！得到 '+g.score+' 分':'🥚 得到 '+g.score+' 分！';
@@ -303,7 +311,7 @@ if(MISSION)$('tohome').textContent='回孵龍站拿獎勵';
 let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
  if(G)step(dt);render();}
 requestAnimationFrame(frame);
-window.__eggTest={get G(){return G;},start,move,rotate,step,run,COLS,ROWS,cells,fits};
+window.__eggTest={get ctl(){return ctlMode;},setCtl,get K(){return K;},get OX(){return OX;},get OY(){return OY;},WX,CS,get G(){return G;},start,move,rotate,step,run,COLS,ROWS,cells,fits};
 })();
 
 </script>

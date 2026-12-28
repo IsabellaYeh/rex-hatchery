@@ -37,16 +37,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:none}
 .go{min-height:58px;padding:6px 30px;border-radius:16px;background:linear-gradient(180deg,#ffd23f,#e8a800);color:#2a1a00;font-weight:900;font-size:22px;box-shadow:0 4px 0 #9c6f00;margin:6px;touch-action:manipulation}
 .opt{min-height:48px;padding:6px 18px;border-radius:14px;background:rgba(255,255,255,.14);font-weight:800;margin:6px;touch-action:manipulation}
 #mdesc{font-weight:800;font-size:18px}
+/* 觸控模式（預設）：沒有按鈕，整個畫面都是遊戲；body.btns 才顯示按鈕 */
+body:not(.btns) .pad{display:none}body:not(.btns){--side:0px!important;--bot:max(6px,env(safe-area-inset-bottom))!important}body:not(.btns) #stage{left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="cv" aria-label="泡泡小龍的關卡畫面"></canvas></div><div id="err"></div>
-<div id="hud"><span class="chip" id="lvl"></span><span class="chip" id="hp"></span><span class="chip">🫧 <b id="pl">0</b></span><span id="sp"></span><button class="chip" id="sndb" aria-label="聲音" style="touch-action:manipulation">🔊</button></div><div style="position:fixed;right:6px;bottom:2px;font-size:11px;opacity:.55;z-index:4;pointer-events:none">v4</div>
+<div id="hud"><span class="chip" id="lvl"></span><span class="chip" id="hp"></span><span class="chip">🫧 <b id="pl">0</b></span><span id="sp"></span><button class="chip" id="ctlb" style="touch-action:manipulation">🎮 改成按鈕</button><button class="chip" id="sndb" aria-label="聲音" style="touch-action:manipulation">🔊</button></div><div style="position:fixed;right:6px;bottom:2px;font-size:11px;opacity:.55;z-index:4;pointer-events:none">v4</div>
 <div class="pad" id="padl"><button id="bl" aria-label="往左">◀</button><button id="br" aria-label="往右">▶</button></div>
 <div class="pad" id="padr"><button id="bb" aria-label="吹泡泡">🫧</button><button id="bj" aria-label="跳">⤒</button></div>
 <div id="toast"></div>
 <div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo</small>🫧 泡泡小龍</h1>
- <p id="mdesc"></p><p>吹泡泡把淘氣的小螃蟹、河豚和小章魚包起來，再碰一下泡泡戳破，牠們會變成珍珠和元素。全部戳破就過關，總共 4 關。</p><p>左邊按鈕走路，右邊大按鈕跳（按住會一直跳），點 🫧 或直接點畫面吹泡泡。</p>
+ <p id="mdesc"></p><p>吹泡泡把淘氣的小螃蟹、河豚和小章魚包起來，再碰一下泡泡戳破，牠們會變成珍珠和元素。全部戳破就過關，總共 4 關。</p><p>手指按住畫面，小龍就走到手指那邊；手指往上滑就跳（停在上面會一直跳）；點一下吹泡泡，點小龍頭上也會跳。想用按鈕就按右上角 🎮。</p>
  <button class="go" id="go">出發！</button><p style="font-size:12px;opacity:.6">電腦：方向鍵移動、↑ 跳、空白鍵吹泡泡。</p></div></div>
 <div class="ov" id="lose"><div class="box"><h1 id="ltitle"></h1><button class="go" id="retry">再試這一關</button><button class="opt" id="giveup">先回去</button></div></div>
 <div class="ov" id="end"><div class="box"><h1 id="etitle"></h1><p id="esub"></p><button class="go" id="tohome">回選單</button><button class="opt" id="again">再玩一次</button></div></div>
@@ -356,9 +358,10 @@ function move(o,dt,oneway,tol){tol=tol||2;o.vy=Math.min(520,o.vy+GRAV*dt);
 function step(dt){const L=G,p=L.p;L.t+=dt;
  if(L.state==='play'){
   let ax=0;if(keys.ArrowLeft||keys.KeyA||btn.left)ax-=1;if(keys.ArrowRight||keys.KeyD||btn.right)ax+=1;
+  if(!ax&&tch.walkX!=null){const d=tch.walkX-p.x;if(Math.abs(d)>7)ax=Math.sign(d);}
   p.vx=ax*RUN;if(ax)p.face=ax;
   // 跳：按住會一直跳；剛走出台子邊緣一下下還能跳（COYOTE）；落地前一下下先按也算（JBUF）
-  const held=keys.ArrowUp||keys.KeyW||keys.KeyX||btn.jump;p.coy=p.ground?COYOTE:(p.coy||0)-dt;p.jb=Math.max(0,(p.jb||0)-dt);if(tapJump){p.jb=JBUF;tapJump=false;}
+  const held=keys.ArrowUp||keys.KeyW||keys.KeyX||btn.jump||tch.jump;p.coy=p.ground?COYOTE:(p.coy||0)-dt;p.jb=Math.max(0,(p.jb||0)-dt);if(tapJump){p.jb=JBUF;tapJump=false;}
   if((held||p.jb>0)&&p.coy>0){p.vy=-JUMP;p.ground=false;p.coy=0;p.jb=0;SFX.jump();}
   move(p,dt,true,LEDGE);p.inv=Math.max(0,p.inv-dt);p.cd-=dt;
   // 走到一格高的台階前面會自己小跳上去
@@ -421,6 +424,8 @@ function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03183a';cx.fil
  for(const b of L.bub){if(b.trap){cx.save();cx.translate(b.x,b.y);cx.scale(.7,.7);cx.translate(-b.trap.x,-b.trap.y);drawEnemy(b.trap,L.t);cx.restore();}
   const warn=b.trap&&b.esc<2&&Math.floor(L.t*8)%2;const r=cx.createRadialGradient(b.x-b.r*.4,b.y-b.r*.4,2,b.x,b.y,b.r);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.7,warn?'rgba(255,170,190,.25)':'rgba(140,220,255,.18)');r.addColorStop(1,warn?'rgba(255,120,150,.6)':'rgba(170,235,255,.6)');
   cx.fillStyle=r;cx.beginPath();cx.arc(b.x,b.y,b.r,0,6.28);cx.fill();cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=2;cx.stroke();}
+ if(tch.walkX!=null&&L.state==='play'){cx.strokeStyle='rgba(255,230,140,.7)';cx.lineWidth=2;cx.setLineDash&&cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(tch.walkX,L.p.y+L.p.h/2+2);cx.lineTo(tch.walkX,L.p.y-L.p.h);cx.stroke();cx.setLineDash&&cx.setLineDash([]);}
+ for(const r of tch.rings){r.t+=1/60;cx.globalAlpha=Math.max(0,1-r.t*2.5);cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(r.x,r.y,8+r.t*40,0,6.28);cx.stroke();}cx.globalAlpha=1;tch.rings=tch.rings.filter(r=>r.t<.4);
  drawPlayer(L.p,L.t);
  for(const f of L.fx){cx.globalAlpha=1-f.t/f.life;cx.fillStyle=f.c;cx.beginPath();cx.arc(f.x,f.y,3,0,6.28);cx.fill();}cx.globalAlpha=1;
  cx.font='bold 11px system-ui';cx.textAlign='center';for(const s of L.texts){cx.globalAlpha=1-s.t/1.2;cx.fillStyle='#ffe58a';cx.strokeStyle='rgba(0,0,0,.6)';cx.lineWidth=3;cx.strokeText(s.s,s.x,s.y);cx.fillText(s.s,s.x,s.y);}cx.globalAlpha=1;
@@ -430,9 +435,27 @@ const keys={},btn={left:false,right:false,jump:false,blow:false};let tapJump=fal
 addEventListener('keydown',e=>{keys[e.code]=true;if(/^Arrow|^Space$/.test(e.code)&&e.preventDefault)e.preventDefault();});addEventListener('keyup',e=>{keys[e.code]=false;});
 for(const [id,k] of [['bl','left'],['br','right'],['bj','jump'],['bb','blow']]){const b=$(id);const on=e=>{audio();btn[k]=true;if(k==='jump')tapJump=true;if(e&&e.preventDefault)e.preventDefault();},off=()=>{btn[k]=false;};
  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);}
-// 直接點遊戲畫面也會吹泡泡
-cv.addEventListener('pointerdown',e=>{audio();if(G&&G.state==='play')tapBlow=true;if(e.preventDefault)e.preventDefault();});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in btn)btn[k]=false;});
+// ---------- 觸控玩法（預設）：手指按住＝走過去、往上滑＝跳（按住跳更高）、點一下＝吹泡泡、點小龍頭上＝跳 ----------
+// 也可以切回按鈕（右上角 🎮），鍵盤一直都能用
+const tch={walkX:null,jump:false,P:{},rings:[]};let ctlMode='touch';try{const m=localStorage.getItem('rexbub_ctl');if(m==='btn')ctlMode='btn';}catch(_){}
+function setCtl(m){ctlMode=m;{const B=document.body;if(B&&B.classList&&B.classList.toggle)B.classList.toggle('btns',m==='btn');}const b=$('ctlb');if(b)b.textContent=m==='btn'?'👆 改成觸控':'🎮 改成按鈕';try{localStorage.setItem('rexbub_ctl',m);}catch(_){}tch.walkX=null;tch.jump=false;for(const k in tch.P)delete tch.P[k];setTimeout(fit,0);fit();}
+const toWorld=e=>{const r=cv.getBoundingClientRect();const sx=e.clientX-(r.left||0),sy=e.clientY-(r.top||0);return {sx,sy,x:(sx-OX)/K,y:(sy-OY)/K};};
+function walkFrom(){let best=null;for(const id in tch.P){const q=tch.P[id];if(q.role==='walk'&&(!best||q.t0>best.t0))best=q;}tch.walkX=best?best.x:null;tch.jump=Object.values(tch.P).some(q=>q.jumpHeld);}
+cv.addEventListener('pointerdown',e=>{audio();if(e.preventDefault)e.preventDefault();if(!(G&&G.state==='play'))return;
+ if(ctlMode==='btn'){tapBlow=true;return;}const w=toWorld(e);tch.P[e.pointerId]={sx:w.sx,sy:w.sy,x:w.x,y:w.y,t0:performance.now(),role:null,low:w.sy,top:w.sy,jumpHeld:false,moved:0};try{cv.setPointerCapture(e.pointerId);}catch(_){}tch.rings.push({x:w.x,y:w.y,t:0});});
+cv.addEventListener('pointermove',e=>{const q=tch.P[e.pointerId];if(!q||ctlMode==='btn')return;const w=toWorld(e);q.moved=Math.max(q.moved,Math.hypot(w.sx-q.sx,w.sy-q.sy));q.x=w.x;q.y=w.y;
+ if(!q.role&&(Math.abs(w.sx-q.sx)>14||performance.now()-q.t0>160))q.role='walk';
+ // 往上滑 40 點就跳；手指停在上面＝按住（跳更高、連續跳），往下回來就放開
+ if(w.sy>q.low)q.low=w.sy;if(q.low-w.sy>40&&!q.jumpHeld){q.jumpHeld=true;tapJump=true;q.top=w.sy;q.role=q.role||'walk';}
+ if(q.jumpHeld){if(w.sy<q.top)q.top=w.sy;if(w.sy-q.top>24){q.jumpHeld=false;q.low=w.sy;}}walkFrom();});
+const endP=e=>{const q=tch.P[e.pointerId];if(!q)return;delete tch.P[e.pointerId];
+ if(e.type==='pointerup'&&!q.jumpHeld&&q.moved<14&&performance.now()-q.t0<260&&G&&G.state==='play'){const p=G.p,dx=q.x-p.x,dy=q.y-p.y;
+  if(Math.abs(dx)<44&&dy<-36&&dy>-150){tapJump=true;}else{if(Math.abs(dx)>6)p.face=Math.sign(dx);tapBlow=true;}}
+ walkFrom();};
+cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
+$('ctlb')&&$('ctlb').addEventListener('click',()=>{audio();setCtl(ctlMode==='btn'?'touch':'btn');toast(ctlMode==='btn'?'🎮 用按鈕玩':'👆 用手指直接玩');});
+setCtl(ctlMode);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in btn)btn[k]=false;for(const k in tch.P)delete tch.P[k];tch.walkX=null;tch.jump=false;});
 $('sndb').onclick=()=>{snd=!snd;$('sndb').textContent=snd?'🔊':'🔇';if(snd)audio();};
 function showLose(){$('ltitle').textContent='💪 沒關係，再試一次！';$('lose').classList.add('on');}
 $('retry').onclick=()=>{$('lose').classList.remove('on');G=loadLevel(lv);};
@@ -447,7 +470,7 @@ $('mdesc').textContent='Rex 和'+(NAMES[RIDE]||'小龍')+'出發！';if(MISSION)
 let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.033,last?(ts-last)/1000:0);last=ts;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
  if(G&&!$('lose').classList.contains('on')&&!$('end').classList.contains('on'))step(dt);render();}
 requestAnimationFrame(frame);
-window.__bubTest={TS,COLS,ROWS,VW,VH,tap:()=>{tapJump=true;},get G(){return G;},get lv(){return lv;},start,btn,keys,step,LEVELS};
+window.__bubTest={tch,setCtl,get ctl(){return ctlMode;},get K(){return K;},get OX(){return OX;},get OY(){return OY;},TS,COLS,ROWS,VW,VH,tap:()=>{tapJump=true;},get G(){return G;},get lv(){return lv;},start,btn,keys,step,LEVELS};
 })();
 
 </script>

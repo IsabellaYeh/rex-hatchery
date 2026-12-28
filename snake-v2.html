@@ -36,17 +36,19 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:none}
 #mdesc{font-weight:800;font-size:18px}
 #err{position:fixed;left:12px;right:12px;top:40%;z-index:9;display:none;background:#5a0b1e;border:2px solid #ff8fb1;border-radius:14px;padding:12px;text-align:center;font-weight:800}
 #ver{position:fixed;left:6px;bottom:2px;font-size:11px;opacity:.5;z-index:4;pointer-events:none}
+/* 觸控模式（預設）：沒有按鈕，整個畫面都是遊戲；body.btns 才顯示按鈕 */
+body:not(.btns) #pad,#tip{display:none!important}body:not(.btns) #stage{left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="cv" aria-label="海底貪食龍的畫面"></canvas></div>
-<div id="hud"><span class="chip">📏 <b id="len">3</b></span><span class="chip">🦐 <b id="ate">0</b></span><span class="chip">🏅 <b id="best">0</b></span><span id="sp"></span><button class="chip" id="full" aria-label="吃飽了，結束這一場">🏠 吃飽了</button><button class="chip" id="sndb" aria-label="聲音">🔊</button></div>
+<div id="hud"><span class="chip">📏 <b id="len">3</b></span><span class="chip">🦐 <b id="ate">0</b></span><span class="chip">🏅 <b id="best">0</b></span><span id="sp"></span><button class="chip" id="full" aria-label="吃飽了，結束這一場">🏠 吃飽了</button><button class="chip" id="ctlb" style="touch-action:manipulation">🎮 改成按鈕</button><button class="chip" id="sndb" aria-label="聲音">🔊</button></div>
 <div id="pad"><button id="du" aria-label="往上">▲</button><button id="dl" aria-label="往左">◀</button><span id="mid">🐉</span><button id="dr" aria-label="往右">▶</button><button id="dd" aria-label="往下">▼</button></div>
 <div id="tip">在畫面上滑一下也能轉彎</div>
 <div id="toast"></div><div id="err"></div><div id="ver">v5</div>
 <div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo 深海孵龍站</small>🦐 海底貪食龍</h1>
  <p id="mdesc"></p><p>帶著龍在海底游來游去吃磷蝦，每吃一隻身體就長一格。從畫面這邊游出去，會從另一邊回來。只有撞到自己的身體才會停下來。長到 30 格就是超級長龍！</p>
- <button class="go" id="go">出發！</button><p style="font-size:13px;opacity:.7">按旁邊的方向鍵，或在畫面上往要去的方向滑一下。電腦：方向鍵或 WASD。</p></div></div>
+ <button class="go" id="go">出發！</button><p style="font-size:13px;opacity:.7">點畫面上想去的那一邊，小龍就會轉過去；也可以往要去的方向滑一下。想用按鈕就按右上角 🎮。電腦：方向鍵或 WASD。</p></div></div>
 <div class="ov" id="end"><div class="box"><h1 id="etitle"></h1><p id="esub"></p><button class="go" id="tohome">回選單</button><button class="opt" id="again">再玩一次</button></div></div>
 <script>
 addEventListener('error',e=>{const b=document.getElementById('err');if(b){b.style.display='block';b.textContent='畫面出了問題，請重新整理再試一次。（'+(e&&e.message||'')+'）';}});
@@ -287,9 +289,16 @@ addEventListener('keydown',e=>{const m={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:
 for(const [id,d] of [['du','u'],['dd','d'],['dl','l'],['dr','r']]){const b=$(id);b.addEventListener('pointerdown',e=>{audio();turn(d);b.classList.add('on');if(e&&e.preventDefault)e.preventDefault();});
  const off=()=>b.classList.remove('on');b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);}
 // 在畫面上滑一下就轉彎（滑超過 18 點才算）
-let sw=null;stage.addEventListener('pointerdown',e=>{audio();sw={x:e.clientX,y:e.clientY,done:false};if(e.preventDefault)e.preventDefault();});
-stage.addEventListener('pointermove',e=>{if(!sw||sw.done)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'));sw={x:e.clientX,y:e.clientY,done:false};});
-const swEnd=()=>{sw=null;};stage.addEventListener('pointerup',swEnd);stage.addEventListener('pointercancel',swEnd);
+let sw=null;stage.addEventListener('pointerdown',e=>{audio();sw={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,done:false,moved:false};if(e.preventDefault)e.preventDefault();});
+stage.addEventListener('pointermove',e=>{if(!sw||sw.done)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'));sw.x=e.clientX;sw.y=e.clientY;sw.moved=true;});
+// 點一下：看點在龍頭的哪一邊，就往那邊轉（龍在左右走時看上下、在上下走時看左右）
+function tapTurn(cx0,cy0){if(!G||G.state!=='play')return;const r=stage.getBoundingClientRect(),x=(cx0-(r.left||0)-OX)/K,y=(cy0-(r.top||0)-OY)/K,h=G.body[0],hx=h.x*C+C/2,hy=h.y*C+C/2,dx=x-hx,dy=y-hy;
+ const last=G.q.length?G.q[G.q.length-1]:G.dir;if(last==='l'||last==='r'){if(Math.abs(dy)>C*.4)turn(dy<0?'u':'d');}else{if(Math.abs(dx)>C*.4)turn(dx<0?'l':'r');}}
+const swEnd=e=>{if(sw&&!sw.moved&&e&&e.type==='pointerup')tapTurn(e.clientX,e.clientY);sw=null;};stage.addEventListener('pointerup',swEnd);stage.addEventListener('pointercancel',swEnd);
+// 觸控（預設）／按鈕：右上角可以切換，鍵盤一直都能用
+let ctlMode='touch';try{if(localStorage.getItem('rexsnake_ctl')==='btn')ctlMode='btn';}catch(_){}
+function setCtl(m){ctlMode=m;{const B=document.body;if(B&&B.classList&&B.classList.toggle)B.classList.toggle('btns',m==='btn');}const b=$('ctlb');if(b)b.textContent=m==='btn'?'👆 改成觸控':'🎮 改成按鈕';try{localStorage.setItem('rexsnake_ctl',m);}catch(_){}setTimeout(fit,0);fit();}
+$('ctlb')&&$('ctlb').addEventListener('click',()=>{audio();setCtl(ctlMode==='btn'?'touch':'btn');});setCtl(ctlMode);
 $('sndb').onclick=()=>{snd=!snd;$('sndb').textContent=snd?'🔊':'🔇';if(snd)audio();};
 $('full').onclick=()=>{if(G&&G.state==='play')endRun(true);};
 function showEnd(){const g=G;$('etitle').textContent=g.maxLen>=GOAL?'🎉 超級長龍！長到 '+g.maxLen+' 格':'🐉 長到 '+g.maxLen+' 格！';
@@ -302,7 +311,7 @@ $('mdesc').textContent='Rex 和'+(NAMES[RIDE]||'小龍')+'出發吃磷蝦！';if
 let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
  if(G)step(dt);render();}
 requestAnimationFrame(frame);
-window.__snakeTest={get G(){return G;},start,turn,step,COLS,ROWS};
+window.__snakeTest={tapTurn,get ctl(){return ctlMode;},setCtl,get K(){return K;},get OX(){return OX;},get OY(){return OY;},C,get G(){return G;},start,turn,step,COLS,ROWS};
 })();
 
 </script>
