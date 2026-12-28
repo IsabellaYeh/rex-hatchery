@@ -1,6 +1,6 @@
 // 離線快取：網頁先上網拿最新版，連不上才用快取，所以推新版後重新整理就會載入
-const CACHE='rex-hatchery-1228-v20';
-const PRE=["./", "boss.html", "brawl-v2.html", "bubble-v5.html", "city25.html", "eggs-v2.html", "explore.html", "index.html", "lab.html", "race.html", "rts-v11.html", "shoot.html", "snake-v2.html", "spit.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE='rex-hatchery-1228-v21';
+const PRE=["./", "boss.html", "brawl-v2.html", "bubble-v5.html", "city25.html", "disc.html", "eggs-v2.html", "explore.html", "index.html", "lab.html", "race.html", "rts-v11.html", "shoot.html", "snake-v2.html", "spit.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(PRE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

@@ -296,7 +296,11 @@ const BUOY=[
  {n:'沉到珊瑚礁',base:1,start:0,target:[40,55],items:{w1:3,f1:2},fact:'東西比水輕就會浮起來，比水重就會沉下去，一樣重就會停在水裡。'},
  {n:'停在中間',base:0,start:0,target:[60,72],items:{w1:2,f1:2},fact:'潛水艇把水吸進來變重就會下沉，把水擠出去變輕就會上浮。'},
  {n:'從海底浮上來',base:-2,start:92,target:[30,42],items:{w1:2,f1:2,f2:1},fact:'浮力是水往上推的力量，東西越大，水推得越用力。'},
- {n:'剛剛好',base:2,start:0,target:[78,86],items:{w1:2,w2:1,f1:1},fact:'魚有一個裝空氣的「魚鰾」，可以調整自己浮在哪個深度。'}];
+ {n:'剛剛好',base:2,start:0,target:[78,86],items:{w1:2,w2:1,f1:1},fact:'魚有一個裝空氣的「魚鰾」，可以調整自己浮在哪個深度。'},
+ // v21 深海浮力龍（合併進來）：調整潛水裝置的重量（水艙吸水）和排開的水（變大）
+ {n:'水艙吸水',base:2,start:0,target:[50,62],items:{t1:3},fact:'潛水艇的水艙吸進海水，變重就會下沉；用壓縮空氣把水排出去，變輕就會上浮。'},
+ {n:'變大浮上來',base:-1,start:95,target:[20,32],items:{v1:2,w1:1},fact:'東西排開的水越多，水往上推的浮力就越大。所以一樣重的東西，體積越大越容易浮起來。'},
+ {n:'重量和體積',base:0,start:0,target:[70,80],items:{t1:2,v1:2,w2:1},fact:'浮或沉要看兩件事：有多重，和排開多少水。重量比排開的水重就沉，比較輕就浮，一樣就停在水裡。'}];
 root.LABL={SAND,MIRROR,BUOY};
 // 交換元素珠：goal 要收集的顏色和數量、baby 要冒出幾隻龍寶寶（4 顆以上一起消，或連鎖 2 次以上）
 const MATCH=[
@@ -360,7 +364,7 @@ function mirTrace(s){const g=s.g;let x=s.src.x,y=s.src.y,[dx,dy]=s.dr;const path
  s.path=path;s.win=hit;return hit;}
 function mirTap(s,x,y){const c=s.g[y]&&s.g[y][x];if(c==='/'){s.g[y][x]='\\';}else if(c==='\\'){s.g[y][x]='/';}else return false;mirTrace(s);return true;}
 // ---------- 浮沉實驗 ----------
-const IT={f1:{n:'小浮球',v:1,i:'🎈'},f2:{n:'大浮球',v:2,i:'🎈'},w1:{n:'小重物',v:-1,i:'⚓'},w2:{n:'大重物',v:-2,i:'⚓'}};
+const IT={t1:{n:'水艙吸水',v:-1,i:'💧'},v1:{n:'潛艇變大',v:1,i:'🫧'},f1:{n:'小浮球',v:1,i:'🎈'},f2:{n:'大浮球',v:2,i:'🎈'},w1:{n:'小重物',v:-1,i:'⚓'},w2:{n:'大重物',v:-2,i:'⚓'}};
 function buoNew(i){const lv=L.BUOY[i],on={};for(const k in lv.items)on[k]=0;return {k:'buo',i,lv,on,depth:lv.start,v:0,hold:0,win:false,t:0};}
 function buoNet(s){let n=s.lv.base;for(const k in s.on)n+=IT[k].v*s.on[k];return n;}
 function buoSet(s,k,d){if(!(k in s.lv.items))return false;const nv=s.on[k]+d;if(nv<0||nv>s.lv.items[k])return false;s.on[k]=nv;return true;}
@@ -577,6 +581,6 @@ window.__labTest={get G(){return G;},start,done,get gk(){return gk;},cleared:()=
 })();
 
 </script>
-<div style="position:fixed;right:6px;bottom:2px;font-size:11px;opacity:.55;z-index:4;pointer-events:none">lab v1</div>
+<div style="position:fixed;right:6px;bottom:2px;font-size:11px;opacity:.55;z-index:4;pointer-events:none">lab v2</div>
 </body>
 </html>

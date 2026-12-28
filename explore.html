@@ -187,15 +187,17 @@ root.KK={ok,tint,draw,drawFoot,sideBg,fishSchool,drawFish,ring,spark,glow,bubble
 
 /* 深海探險的生物（孵龍站和 explore.html 共用）。科學小知識是草稿，等使用者確認 */
 (typeof window!=='undefined'?window:globalThis).SEA_LIFE=[
- {id:'angler',n:'鮟鱇魚',e:'dark',fact:'頭上有一根會發光的「釣竿」，用來把小魚騙過來吃掉。'},
- {id:'firefly',n:'螢火魷',e:'light',fact:'身上有好多會發藍光的小點，像星星一樣。'},
- {id:'comb',n:'櫛水母',e:'light',fact:'游泳時身上一排排細細的小毛會閃出彩虹色，那是光照到它散開的顏色。'},
- {id:'lantern',n:'燈籠魚',e:'water',fact:'肚子旁邊有一排會發光的小點，是深海裡數量最多的魚之一。'},
- {id:'vampire',n:'吸血鬼烏賊',e:'dark',fact:'名字很嚇人，其實很溫和，主要吃從上面飄下來的碎屑，叫做「海洋雪」。'},
- {id:'isopod',n:'大王具足蟲',e:'rock',fact:'和西瓜蟲是親戚，可以很久很久不吃東西。'},
- {id:'atolla',n:'警報水母',e:'star',fact:'被抓住時會一圈一圈閃藍光，好像在喊救命，把更大的動物引過來。'},
- {id:'dumbo',n:'小飛象章魚',e:'water',fact:'頭上有兩片像大象耳朵的鰭，在很深很深的海裡慢慢游。'}
+ {id:'angler',dep:'大約 200～2000 公尺',rep:1000,n:'鮟鱇魚',e:'dark',fact:'頭上有一根會發光的「釣竿」，用來把小魚騙過來吃掉。'},
+ {id:'firefly',dep:'白天在 200～400 公尺，晚上會游到上面',rep:300,n:'螢火魷',e:'light',fact:'身上有好多會發藍光的小點，像星星一樣。'},
+ {id:'comb',dep:'從海面到很深的海裡都有',rep:0,n:'櫛水母',e:'light',fact:'游泳時身上一排排細細的小毛會閃出彩虹色，那是光照到它散開的顏色。'},
+ {id:'lantern',dep:'白天在 300～1000 公尺，晚上游上來吃東西',rep:500,n:'燈籠魚',e:'water',fact:'肚子旁邊有一排會發光的小點，是深海裡數量最多的魚之一。'},
+ {id:'vampire',dep:'大約 600～1200 公尺',rep:800,n:'吸血鬼烏賊',e:'dark',fact:'名字很嚇人，其實很溫和，主要吃從上面飄下來的碎屑，叫做「海洋雪」。'},
+ {id:'isopod',dep:'大約 200～2000 公尺的海底',rep:1000,n:'大王具足蟲',e:'rock',fact:'和西瓜蟲是親戚，可以很久很久不吃東西。'},
+ {id:'atolla',dep:'大約 1000～4000 公尺',rep:2000,n:'警報水母',e:'star',fact:'被抓住時會一圈一圈閃藍光，好像在喊救命，把更大的動物引過來。'},
+ {id:'dumbo',dep:'大約 1000～7000 公尺，是住得最深的章魚之一',rep:4000,n:'小飛象章魚',e:'water',fact:'頭上有兩片像大象耳朵的鰭，在很深很深的海裡慢慢游。'}
 ];
+// 水壓：每往下 10 公尺，大約多 1 個大氣壓（海面是 1 個）
+(typeof window!=='undefined'?window:globalThis).SEA_DEPTH=c=>c&&c.dep?'住在'+c.dep+'。'+(c.rep>=100?'在 '+c.rep+' 公尺深，水壓大約是海面的 '+Math.round(1+c.rep/10)+' 倍！':''):'';
 
 /* 深海探險：Rex 和 Lambo 開潛艇，在黑黑的深海找會發光的生物（孵龍站第 4 個任務關） */
 (function(){
@@ -299,11 +301,11 @@ function step(dt){const s=G.sub;let ax=0,ay=0;
 // ---------- 小視窗 ----------
 let toastT=0;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');toastT=2;}
 function showPop(id){const c=LIFE.find(x=>x.id===id);if(!c)return;G.pop=id;const isNew=!known.has(id);
- $('ptitle').textContent=(isNew?'✨ 新發現！':'又遇到了！')+c.n;$('pfact').textContent=c.fact;const pc=$('pcv'),g=pc.getContext('2d');popT=0;drawPop();
+ $('ptitle').textContent=(isNew?'✨ 新發現！':'又遇到了！')+c.n;$('pfact').textContent=c.fact+(window.SEA_DEPTH?'　'+window.SEA_DEPTH(c):'');const pc=$('pcv'),g=pc.getContext('2d');popT=0;drawPop();
  $('pop').classList.add('on');}
 let popT=0;function drawPop(){const pc=$('pcv'),g=pc.getContext('2d');if(!g||!G||!G.pop)return;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,pc.width,pc.height);g.fillStyle='#020c22';g.fillRect(0,0,pc.width,pc.height);drawCreature(g,G.pop,pc.width/2,pc.height/2+10,2.2,popT,true);}
 $('pok').onclick=()=>{$('pop').classList.remove('on');if(G)G.pop=null;};
-$('psay').onclick=()=>{const c=LIFE.find(x=>G&&x.id===G.pop);if(c)say(c.n+'。'+c.fact);};
+$('psay').onclick=()=>{const c=LIFE.find(x=>G&&x.id===G.pop);if(c)say(c.n+'。'+c.fact+(window.SEA_DEPTH?window.SEA_DEPTH(c):''));};
 $('homeb').onclick=()=>{if(G&&G.state==='play')finish();};
 $('sndb').onclick=()=>{snd=!snd;$('sndb').textContent=snd?'🔊':'🔇';if(snd)audio();};
 function finish(){G.state='end';$('pop').classList.remove('on');G.pop=null;
