@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:none}
 <div id="toast"></div><div id="err"></div><div id="ver">v1</div>
 <div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo 深海孵龍站</small>🤪 Rex 吐痰攻擊</h1>
  <p class="credit">💡 這個遊戲是 Rex 發明的！</p>
- <p>龍們一隻一隻游過來，跟 Rex 玩吐痰大戰。每隻龍有 10 顆心，吐中一次少一顆，10 顆都沒了，牠就會變得黏黏的，游去洗澡。龍也會吐痰回來，被打到 Rex 的大愛心會慢慢變少：🟢 綠痰讓 Rex 走得慢、🩷 粉紅口香糖把 Rex 黏住走不動、🟤 噁心痰讓 Rex 噁到 1 秒不能動也不能吐。</p>
+ <p>龍們一隻一隻游過來，跟 Rex 玩吐痰大戰。每隻龍有 10 顆心，吐中一次少一顆，10 顆都沒了，牠就會變得黏黏的，游去洗澡。龍也會吐痰回來，被打到 Rex 的大愛心會慢慢變少：🟢 綠痰讓 Rex 走得慢、🩷 粉紅口香糖把 Rex 黏住走不動、🟤 噁心痰讓 Rex 噁到 1 秒不能動也不能吐。龍的元素痰也不一樣：💧 把 Rex 沖開、✨ 頭暈一下、🌑 眼前變黑、🪨 比較痛、⚙️ 吐得比較慢、⭐ 轉圈圈。</p>
  <p>吃到泡泡裡的獎勵，痰就會變：🟢 黏黏痰讓龍變慢、🩷 粉紅口香糖把龍黏住、還有 💧✨🌑🪨⚙️⭐ 各種元素痰。</p>
  <p id="mdesc"></p>
  <button class="go" id="go">開始吐！</button><p style="font-size:13px;opacity:.7">點一下就吐一口。按住畫面：Rex 走過去，嘴邊的痰越積越大，放開就往手指那邊吐出大痰（大痰打 2～4 顆心）。吐到子彈可以把子彈打掉。電腦：← → 走路，空白鍵按住再放開。</p></div></div>
@@ -238,6 +238,8 @@ const SP={
 // 龍吐的痰：普通、黏黏（Rex 變慢）、口香糖（黏住走不動）、噁心（噁到不能動也不能吐）
 const DSP={sticky:{c:'#8ee04f',t:2,say:'黏黏的，走不快！'},gum:{c:'#ff8fc8',t:1.2,say:'被口香糖黏住了！'},gross:{c:'#b8a23a',t:1,say:'好噁…動不了！🤢'}};
 function dKind(i){const r=Math.random(),p=Math.min(.6,.25+i*.04);if(r>p)return null;const q=Math.random();return q<.4?'sticky':q<.75?'gum':'gross';}
+// 龍的元素痰打到 Rex 的效果
+const DEL={water:'被水沖開了！',light:'好亮…頭暈了！',dark:'眼前黑黑的！',rock:'好重喔！',metal:'齒輪卡住，吐得慢！',star:'星星轉圈圈～'};
 const SP_T=12,POOL=[['sticky',3],['gum',3],['water',2],['light',2],['dark',2],['rock',2],['metal',2],['star',.6],['heart',1]];
 // 龍出場的順序：一次一隻，從小龍到大龍（大家都是好朋友，陪 Rex 玩）
 const ORDER=['little_ancient','rainbow_sea','ancient','sixteen_fin','mech','dark_demon','night_king','hydra','cosmic_king'];
@@ -248,7 +250,7 @@ const LINES=['哎呀黏黏的！我去洗澡了～','好好玩！下次再來！
 let G=null,runPearls=0,stuck=0;
 function newDragon(i){const k=ORDER[i],big=BIG[k]||0,w=k==='little_ancient'?96:big?150+big*40:124;const fromL=i%2===0;
  return {k,i,x:fromL?-w:VW+w,y:150,base:110+Math.random()*60,vx:(fromL?1:-1)*(70+i*9),w,hp:DHEARTS,slowT:0,gumT:0,stunT:0,fireT:2.2,ph:Math.random()*6,spots:[],enter:true,leaving:false,leaveT:0,say:null,el:(ELOF[k]||['water'])[0],flash:0};}
-function newGame(from){G={t:0,state:'play',di:from|0,d:null,hp:REX_HP,rx:VW/2,rvx:0,face:1,cd:0,sp:'spit',spT:0,shots:[],drips:[],puds:[],splats:[],bul:[],items:[],fx:[],texts:[],itemT:4,nextT:1.2,inv:0,spitAnim:0,walkT:0,ch:-1,goo:[],rSlow:0,rStuck:0,rSick:0};G.d=null;}
+function newGame(from){G={t:0,state:'play',di:from|0,d:null,hp:REX_HP,rx:VW/2,rvx:0,face:1,cd:0,sp:'spit',spT:0,shots:[],drips:[],puds:[],splats:[],bul:[],items:[],fx:[],texts:[],itemT:4,nextT:1.2,inv:0,spitAnim:0,walkT:0,ch:-1,goo:[],rSlow:0,rStuck:0,rSick:0,rPush:0,rDizzy:0,rDark:0,rGear:0,shake:0};G.d=null;}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function pickPool(){const P=POOL.filter(p=>p[0]!=='heart'||G.hp<REX_HP*.7);const tot=P.reduce((a,p)=>a+p[1],0);let r=Math.random()*tot;for(const p of P){if((r-=p[1])<=0)return p[0];}return P[0][0];}
 function dropItem(x,y,k){G.items.push({k:k||pickPool(),x:Math.max(40,Math.min(VW-40,x)),y,vy:50,t:0,land:false});}
@@ -264,7 +266,7 @@ const CH_MIN=.45,CH_MAX=1.3;
 function spitAt(tx,ty,hold,big){const g=G;if(!g||g.state!=='play'||(g.cd>0&&!big)||g.rSick>0)return false;const T=SP[g.sp],m=mouth();
  let dx=tx-m.x,dy=ty-m.y;if(dy>-30){dy=-Math.max(60,Math.abs(dy));}const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;if(Math.abs(dx)>.2)g.face=Math.sign(dx);
  const n=T.spread||1;for(let i=0;i<n;i++){const a=(i-(n-1)/2)*.22,ca=Math.cos(a),sa=Math.sin(a),vx=(dx*ca-dy*sa)*T.v,vy=(dx*sa+dy*ca)*T.v;const f=big||0;g.shots.push({x:m.x,y:m.y,vx:vx*(1-f*.25),vy:vy*(1-f*.25),t:0,k:g.sp,r:T.r*(1+f*2.2),pierce:(T.pierce||0)+(f>=1?1:0),hit:{},tr:[],seed:Math.random()*6,dmg:T.dmg+(f>0?1+Math.round(f*2):0),big:f});}
- g.cd=T.cd*(hold?1.9:1);g.spitAnim=.15+(big||0)*.25;if(big){SFX.big();text(m.x,m.y-30,big>=1?'超級大痰！':'大痰！','#d6f58a');}else SFX.spit();return true;}
+ g.cd=T.cd*(hold?1.9:1)*(g.rGear>0?1.7:1);g.spitAnim=.15+(big||0)*.25;if(big){SFX.big();text(m.x,m.y-30,big>=1?'超級大痰！':'大痰！','#d6f58a');}else SFX.spit();return true;}
 function release(tx,ty){const g=G;if(!g)return;const c=g.ch;g.ch=-1;if(g.state!=='play')return;if(c>=CH_MIN)spitAt(tx,ty,false,Math.min(1,(c-CH_MIN)/(CH_MAX-CH_MIN)*.7+.3));}
 // ---------- 一格時間 ----------
 function step(dt){const g=G;if(!g)return;g.t+=dt;
@@ -275,7 +277,7 @@ function step(dt){const g=G;if(!g)return;g.t+=dt;
  // Rex 走路：手指按住就走到手指那邊；鍵盤左右也可以
  let ax=0;if(keys.ArrowLeft||keys.KeyA)ax=-1;if(keys.ArrowRight||keys.KeyD)ax=1;
  if(!ax&&ptr&&aim){const d=aim.x-g.rx;if(Math.abs(d)>8)ax=Math.sign(d);}
- g.rSlow=Math.max(0,g.rSlow-dt);g.rStuck=Math.max(0,g.rStuck-dt);g.rSick=Math.max(0,g.rSick-dt);if(g.rStuck>0||g.rSick>0)ax=0;g.rvx=ax*(g.rSlow>0?95:230);g.rx=Math.max(30,Math.min(VW-30,g.rx+g.rvx*dt));if(ax){g.face=ax;g.walkT+=dt;}g.inv=Math.max(0,g.inv-dt);for(const q of g.goo){q.t+=dt;q.dl=Math.min(q.r*3,q.dl+dt*q.r*1.4);if(Math.random()<dt*.8&&g.drips.length<80)g.drips.push({x:g.rx+q.x*(g.face<0?-1:1),y:FLOOR-32+q.y+q.dl,vx:0,vy:30,c:q.c,r:2.4,land:false});}g.goo=g.goo.filter(q=>q.t<4.5);g.cd-=dt;g.spitAnim=Math.max(0,g.spitAnim-dt);
+ g.rSlow=Math.max(0,g.rSlow-dt);g.rStuck=Math.max(0,g.rStuck-dt);g.rSick=Math.max(0,g.rSick-dt);g.rDizzy=Math.max(0,g.rDizzy-dt);g.rDark=Math.max(0,g.rDark-dt);g.rGear=Math.max(0,g.rGear-dt);g.shake=Math.max(0,g.shake-dt);if(g.rStuck>0||g.rSick>0||g.rDizzy>0)ax=0;if(g.rPush){g.rx=Math.max(30,Math.min(VW-30,g.rx+g.rPush*dt));g.rPush*=Math.pow(.02,dt);if(Math.abs(g.rPush)<10)g.rPush=0;}g.rvx=ax*(g.rSlow>0?95:230);g.rx=Math.max(30,Math.min(VW-30,g.rx+g.rvx*dt));if(ax){g.face=ax;g.walkT+=dt;}g.inv=Math.max(0,g.inv-dt);for(const q of g.goo){q.t+=dt;q.dl=Math.min(q.r*3,q.dl+dt*q.r*1.4);if(Math.random()<dt*.8&&g.drips.length<80)g.drips.push({x:g.rx+q.x*(g.face<0?-1:1),y:FLOOR-32+q.y+q.dl,vx:0,vy:30,c:q.c,r:2.4,land:false});}g.goo=g.goo.filter(q=>q.t<4.5);g.cd-=dt;g.spitAnim=Math.max(0,g.spitAnim-dt);
  if(g.sp!=='spit'){g.spT-=dt;if(g.spT<=0){g.sp='spit';text(g.rx,FLOOR-90,'變回普通口水了','#cfefff');}}
  // 按住：嘴邊的痰越積越大，放開吐出大痰
  const kd=!!(keys.Space||keys.ArrowUp||keys.KeyW),dd=g.d;if(kd&&!kHeld){kHeld=true;spitAt(dd&&!dd.leaving?dd.x:g.rx,dd&&!dd.leaving?dd.y:0);g.ch=0;}else if(!kd&&kHeld){kHeld=false;release(dd&&!dd.leaving?dd.x:g.rx,dd&&!dd.leaving?dd.y:0);}
@@ -291,7 +293,7 @@ function step(dt){const g=G;if(!g)return;g.t+=dt;
    d.y=d.base+Math.sin(d.ph*.9)*28;
    // 龍吐子彈：後面出場的龍吐比較快、一次吐比較多顆
    if(sp>0&&!d.enter){d.fireT-=dt*sp;if(d.fireT<=0){const n=d.i>=7?3:d.i>=4?2:1;const fx=d.x+Math.sign(d.vx)*d.w*.35,fy=d.y+8;const a0=Math.atan2(FLOOR-30-fy,g.rx-fx);const v=140+d.i*12;
-     for(let j=0;j<n;j++){const a=a0+(j-(n-1)/2)*.28;const dk=dKind(d.i);g.bul.push({x:fx,y:fy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:dk?10:9,c:dk?DSP[dk].c:(ELC[d.el]||'#fff'),dk,t:0,tr:[],seed:Math.random()*6});}d.fireT=Math.max(1.1,2.8-d.i*.18)+Math.random()*.6;}}}}
+     for(let j=0;j<n;j++){const a=a0+(j-(n-1)/2)*.28;const dk=dKind(d.i);g.bul.push({x:fx,y:fy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:dk?10:9,c:dk?DSP[dk].c:(ELC[d.el]||'#fff'),dk,el:dk?null:d.el,t:0,tr:[],seed:Math.random()*6});}d.fireT=Math.max(1.1,2.8-d.i*.18)+Math.random()*.6;}}}}
  // 痰飛出去
  for(const s of g.shots){s.t+=dt;const T=SP[s.k];s.tr.unshift({x:s.x,y:s.y});if(s.tr.length>7)s.tr.pop();if(Math.random()<dt*5&&g.drips.length<80)g.drips.push({x:s.x,y:s.y+s.r*.8,vx:s.vx*.15,vy:20,c:colOf(s,s.t),r:Math.max(1.8,s.r*.3),land:false});if(T.home&&g.d&&!g.d.leaving){const dx=g.d.x-s.x,dy=g.d.y-s.y,l=Math.hypot(dx,dy)||1,v=Math.hypot(s.vx,s.vy);s.vx+=(dx/l*v-s.vx)*Math.min(1,dt*3);s.vy+=(dy/l*v-s.vy)*Math.min(1,dt*3);}
   s.vy+=60*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.y<-30||s.x<-30||s.x>VW+30||s.y>VH+30)s.dead=true;
@@ -303,7 +305,7 @@ function step(dt){const g=G;if(!g)return;g.t+=dt;
  g.shots=g.shots.filter(s=>!s.dead);
  // 子彈打到 Rex：大愛心慢慢變少
  for(const b of g.bul){b.t+=dt;if(b.tr){b.tr.unshift({x:b.x,y:b.y});if(b.tr.length>6)b.tr.pop();}if(Math.random()<dt*3&&g.drips.length<80)g.drips.push({x:b.x,y:b.y+b.r*.8,vx:b.vx*.1,vy:20,c:b.c,r:2.2,land:false});b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y>VH+20||b.x<-20||b.x>VW+20)b.dead=true;
-  if(!b.dead&&g.inv<=0&&Math.abs(b.x-g.rx)<22&&b.y>FLOOR-70&&b.y<FLOOR){b.dead=true;g.hp=Math.max(0,g.hp-(8+Math.floor(g.di/3)*2));g.inv=.9;SFX.ouch();burst(g.rx,FLOOR-40,b.c,10);splat(b.x,b.y,b.c,12);for(let i=0;i<3;i++)g.goo.push({x:rnd(-18,18),y:rnd(-26,20),c:b.c,r:rnd(5,9),dl:0,t:0});if(g.goo.length>12)g.goo.splice(0,g.goo.length-12);SFX.big();if(b.dk){const D=DSP[b.dk];if(b.dk==='sticky')g.rSlow=D.t;else if(b.dk==='gum')g.rStuck=D.t;else{g.rSick=D.t;g.ch=-1;}text(g.rx,FLOOR-80,D.say,b.dk==='gum'?'#ffb3dd':'#d6f58a');}else text(g.rx,FLOOR-80,['噁～被吐到了！','黏答答的啦！','好噁喔！'][Math.floor(Math.random()*3)],'#d6f58a');if(g.hp<=0){lose();return;}}}
+  if(!b.dead&&g.inv<=0&&Math.abs(b.x-g.rx)<22&&b.y>FLOOR-70&&b.y<FLOOR){b.dead=true;g.hp=Math.max(0,g.hp-(8+Math.floor(g.di/3)*2)-(b.el==='rock'?4:0));g.inv=.9;SFX.ouch();burst(g.rx,FLOOR-40,b.c,10);splat(b.x,b.y,b.c,12);for(let i=0;i<3;i++)g.goo.push({x:rnd(-18,18),y:rnd(-26,20),c:b.c,r:rnd(5,9),dl:0,t:0});if(g.goo.length>12)g.goo.splice(0,g.goo.length-12);SFX.big();if(b.dk){const D=DSP[b.dk];if(b.dk==='sticky')g.rSlow=D.t;else if(b.dk==='gum')g.rStuck=D.t;else{g.rSick=D.t;g.ch=-1;}text(g.rx,FLOOR-80,D.say,b.dk==='gum'?'#ffb3dd':'#d6f58a');}else if(b.el&&DEL[b.el]){const e=b.el;if(e==='water')g.rPush=(b.vx>=0?1:-1)*(b.vx===0?(g.rx<VW/2?1:-1):1)*420;else if(e==='light')g.rDizzy=.8;else if(e==='dark')g.rDark=1.8;else if(e==='rock')g.shake=.35;else if(e==='metal')g.rGear=2.5;else if(e==='star'){g.rDizzy=.5;g.rSlow=Math.max(g.rSlow,1.2);}text(g.rx,FLOOR-80,DEL[e],ELC[e]||'#fff');}else text(g.rx,FLOOR-80,['噁～被吐到了！','黏答答的啦！','好噁喔！'][Math.floor(Math.random()*3)],'#d6f58a');if(g.hp<=0){lose();return;}}}
  g.bul=g.bul.filter(b=>!b.dead);
  // 獎勵泡泡從上面慢慢掉下來
  g.itemT-=dt;if(g.itemT<=0){g.itemT=rnd(6,9);dropItem(rnd(60,VW-60),-20);}
@@ -333,6 +335,9 @@ function drawRex(g){const k=g.inv>0&&Math.floor(g.inv*10)%2?null:(g.rvx?(Math.fl
  for(const q of g.goo){const X=g.rx+q.x*(g.face<0?-1:1),Y=FLOOR-32+q.y,dl=q.dl;cx.globalAlpha=Math.min(.9,(4.5-q.t)/1.2);cx.fillStyle=q.c;cx.beginPath();cx.arc(X,Y,q.r,0,6.28);cx.fill();cx.beginPath();cx.moveTo(X-q.r*.4,Y);cx.lineTo(X-q.r*.2,Y+dl);cx.arc(X,Y+dl,q.r*.32,Math.PI,0,true);cx.lineTo(X+q.r*.4,Y);cx.fill();cx.strokeStyle=shade(q.c);cx.lineWidth=1.2;cx.beginPath();cx.arc(X,Y,q.r,0,6.28);cx.stroke();cx.fillStyle='rgba(255,255,255,.6)';cx.beginPath();cx.arc(X-q.r*.35,Y-q.r*.35,q.r*.25,0,6.28);cx.fill();}cx.globalAlpha=1;
  if(g.rStuck>0){const r=34;const gr=cx.createRadialGradient(g.rx-8,FLOOR-40,4,g.rx,FLOOR-32,r);gr.addColorStop(0,'rgba(255,200,230,.3)');gr.addColorStop(1,'rgba(255,120,190,.6)');cx.fillStyle=gr;cx.beginPath();cx.ellipse(g.rx,FLOOR-30,r*.8,r,0,0,6.28);cx.fill();cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=2;cx.stroke();cx.fillStyle='#ff8fc8';cx.fillRect(g.rx-22,FLOOR-4,44,6);}
  if(g.rSlow>0){cx.fillStyle='rgba(142,224,79,.8)';for(let i=0;i<4;i++){const x=g.rx-15+i*10,dl=4+((g.t*25+i*9)%14);cx.beginPath();cx.ellipse(x,FLOOR-6+dl*.3,3,dl*.5,0,0,6.28);cx.fill();}cx.fillStyle='rgba(142,224,79,.55)';cx.beginPath();cx.ellipse(g.rx,FLOOR+2,30,5,0,0,6.28);cx.fill();}
+ if(g.rDizzy>0){cx.font='14px system-ui';cx.textAlign='center';for(let i=0;i<3;i++){const a=g.t*7+i*2.1;cx.fillText('⭐',g.rx+Math.cos(a)*22,FLOOR-74+Math.sin(a)*6);}}
+ if(g.rGear>0){cx.font='16px system-ui';cx.textAlign='center';cx.save();cx.translate(g.rx+(g.face<0?16:-16),FLOOR-30);cx.rotate(g.t*2);cx.fillText('⚙️',0,0);cx.restore();}
+ if(g.rPush){cx.strokeStyle='rgba(120,200,255,.7)';cx.lineWidth=3;for(let i=0;i<3;i++){const x=g.rx-Math.sign(g.rPush)*(20+i*10);cx.beginPath();cx.moveTo(x,FLOOR-50+i*12);cx.lineTo(x-Math.sign(g.rPush)*14,FLOOR-50+i*12);cx.stroke();}}
  if(g.rSick>0){cx.font='22px system-ui';cx.textAlign='center';cx.fillText('🤢',g.rx,FLOOR-82+Math.sin(g.t*14)*2);cx.strokeStyle='rgba(184,162,58,.8)';cx.lineWidth=2;for(let i=0;i<3;i++){const a=g.t*6+i*2.1;cx.beginPath();cx.arc(g.rx+Math.cos(a)*22,FLOOR-66+Math.sin(a)*5,3,0,6.28);cx.stroke();}}
  else if(g.goo.length>=6){cx.font='18px system-ui';cx.textAlign='center';cx.fillText('🤢',g.rx+(g.face<0?-14:14),FLOOR-74+Math.sin(g.t*6)*2);}
  if(g.spitAnim>0){const m=mouth(),c=SP[g.sp].c==='rainbow'?'#ff9df0':SP[g.sp].c;cx.fillStyle=c;cx.globalAlpha=.85;cx.beginPath();cx.arc(m.x,m.y,3+g.spitAnim*18,0,6.28);cx.fill();cx.globalAlpha=1;}
@@ -356,7 +361,7 @@ function drawDragon(d,t){const k='s05_'+d.k;cx.save();cx.translate(d.x,d.y);let 
  // 10 顆心
  if(!d.leaving){const n=DHEARTS,sz=13,x0=d.x-(n*sz)/2,y0=d.y-hh/2-24;cx.font=sz+'px system-ui';cx.textAlign='left';cx.textBaseline='middle';for(let i=0;i<n;i++)cx.fillText(i<d.hp?'❤️':'🤍',x0+i*sz,y0);}
  else if(d.say){cx.font='bold 15px system-ui';cx.textAlign='center';const w=cx.measureText(d.say).width+16;cx.fillStyle='rgba(255,255,255,.9)';cx.fillRect(d.x-w/2,d.y-hh/2-38,w,24);cx.fillStyle='#173a66';cx.textBaseline='middle';cx.fillText(d.say,d.x,d.y-hh/2-26);}}
-function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03183a';cx.fillRect(0,0,W,H);cx.setTransform(DPR*K,0,0,DPR*K,DPR*OX,DPR*OY);
+function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03183a';cx.fillRect(0,0,W,H);{const sh=G&&G.shake>0?G.shake*18:0,sx=sh?(Math.random()-.5)*sh:0,sy=sh?(Math.random()-.5)*sh:0;cx.setTransform(DPR*K,0,0,DPR*K,DPR*(OX+sx*K),DPR*(OY+sy*K));}
  const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#1a6cb8');gr.addColorStop(1,'#083463');cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
  const g=G,t=g?g.t:0;cx.globalAlpha=.08;cx.fillStyle='#fff';for(let i=0;i<5;i++){const x=i*180+Math.sin(t*.3+i)*30;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x+50,0);cx.lineTo(x+150,FLOOR);cx.lineTo(x+60,FLOOR);cx.fill();}cx.globalAlpha=1;
  cx.fillStyle='#c9b27c';cx.fillRect(0,FLOOR,VW,VH-FLOOR);cx.fillStyle='#b39a63';for(let i=0;i<20;i++)cx.fillRect(i*42+(i%3)*7,FLOOR+8+(i%4)*7,14,3);
@@ -388,6 +393,8 @@ function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03183a';cx.fil
  if(aim&&ptr&&g.state==='play'){cx.strokeStyle='rgba(255,230,140,.6)';cx.lineWidth=2;cx.beginPath();cx.arc(aim.x,aim.y,14,0,6.28);cx.stroke();}
  for(const f of g.fx){cx.globalAlpha=Math.max(0,1-f.t/f.life);cx.fillStyle=f.c;cx.beginPath();cx.arc(f.x,f.y,3,0,6.28);cx.fill();}cx.globalAlpha=1;
  cx.font='bold 15px system-ui';cx.textAlign='center';cx.textBaseline='middle';for(const s of g.texts){cx.globalAlpha=Math.max(0,1-s.t/1.4);cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.6)';cx.strokeText(s.s,s.x,s.y);cx.fillStyle=s.c;cx.fillText(s.s,s.x,s.y);}cx.globalAlpha=1;
+
+ if(g.rDark>0){const a=Math.min(1,g.rDark/.4)*.85,gr=cx.createRadialGradient(g.rx,FLOOR-40,50,g.rx,FLOOR-40,260);gr.addColorStop(0,'rgba(10,0,30,0)');gr.addColorStop(1,'rgba(10,0,30,'+a+')');cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);}
  // Rex 的大愛心：慢慢變少
  {const hx=46,hy=58,s=34,f=g.hp/REX_HP;cx.save();cx.translate(hx,hy);const heart=()=>{cx.beginPath();cx.moveTo(0,s*.35);cx.bezierCurveTo(-s*1.1,-s*.35,-s*.45,-s*1.05,0,-s*.45);cx.bezierCurveTo(s*.45,-s*1.05,s*1.1,-s*.35,0,s*.35);cx.closePath();};
   cx.fillStyle='rgba(255,255,255,.18)';heart();cx.fill();cx.save();heart();cx.clip();cx.fillStyle=f>.5?'#ff4d6d':f>.25?'#ff8a4d':'#ff4d4d';cx.fillRect(-s*1.2,s*.35-(s*1.4)*f,s*2.4,s*1.4*f);cx.restore();
