@@ -612,6 +612,12 @@ function canSnake(S){if(stn(S)<BUB_STEP)return needSt(BUB_STEP);if(!bigs(S).leng
 function snakeReward(S,ride,len,gold){if(canSnake(S)||!bigs(S).includes(ride))return null;const T=S.snake||(S.snake={runs:0,best:0}),L=Math.max(3,Math.min(60,len|0)),g=Math.max(0,Math.min(6,gold|0));T.runs++;T.best=Math.max(T.best,L);
  const prize=L>=15&&!T.prize;if(prize)T.prize=1;const rw={ride,len:L,win:L>=30,best:T.best,pearls:Math.min(80,(L-3)*2)+g*4,el:{},deco:prize?['krill']:[]};const n=Math.min(4,Math.floor(L/8));if(n)for(const e of D[ride].r)rw.el[e]=(rw.el[e]||0)+n;
  addRw(S,rw);emit(S,{t:'snake',rw});return rw;}
+// v20 Rex 吐痰攻擊（Rex 發明）：研究站擴建 1 次就開放，不用騎龍
+const SPIT_STEP=1;
+function canSpit(S){if(stn(S)<SPIT_STEP)return needSt(SPIT_STEP);return '';}
+function spitReward(S,win,stuck,pearls){if(canSpit(S))return null;const T=S.spit||(S.spit={runs:0,won:0,best:0}),n=Math.max(0,Math.min(9,stuck|0)),pv=Math.max(0,Math.min(60,pearls|0)),first=!!win&&!T.won;T.runs++;if(win)T.won++;T.best=Math.max(T.best,n);
+ const rw={win:!!win,first,stuck:n,best:T.best,pearls:(win?40:8)+pv,el:{},deco:[]};const E=['water','light','dark','rock','metal'];for(let i=0;i<Math.min(5,1+Math.floor(n/2));i++){const e=E[Math.floor(R(S)*E.length)];rw.el[e]=(rw.el[e]||0)+1;}if(win)rw.el.star=1;
+ addRw(S,rw);emit(S,{t:'spit',rw});return rw;}
 function canEggs(S){if(stn(S)<BUB_STEP)return needSt(BUB_STEP);if(!(S.snake&&S.snake.runs))return '先玩一次 🦐 海底貪食龍 就會開放';return '';}
 function eggReward(S,best,babies,cleared){if(canEggs(S))return null;const T=S.eggs||(S.eggs={runs:0,best:0}),sc=Math.max(0,Math.min(99999,best|0)),b=Math.max(0,Math.min(10,babies|0));T.runs++;T.best=Math.max(T.best,sc);
  const prize=sc>=500&&!T.prize;if(prize)T.prize=1;const rw={score:sc,best:T.best,babies:b,pearls:Math.min(80,Math.floor(sc/20))+b*3,el:{},deco:prize?['nest']:[]};
@@ -645,7 +651,7 @@ const RECIPE={};for(const k of KINDS)RECIPE[key(D[k].r[0],D[k].r[1])]=k;
 function newGame(seed){
  const S={v:1,seed:seed||((Date.now()%1e9)|0),t:0,pearls:0,krill:6,krillT:0,
   el:{water:3,light:2,dark:2,rock:2,metal:2,star:0},elT:{water:0,light:0,dark:0,rock:0,metal:0,star:0},
-  mix:[null,null],inc:[null,null],incN:2,dragons:[],found:{},bubbles:[],deco:[],lamboCd:0,lambo:{x:.5,y:.35,tx:.6,ty:.3},station:0,party:false,allStars:false,race:{runs:0,gold:0,silver:0,bronze:0,best:0},league:{won:0,runs:0},rts:{won:0,runs:0},sea:{found:{},dives:0},shoot:{won:0,runs:0},bub:{won:0,runs:0,best:0},brawl:{won:0,runs:0},snake:{runs:0,best:0},eggs:{runs:0,best:0},lab:{done:{}},genes:[],eco:{},town:null,farm:{plots:[null,null,null,null,null,null],bag:{kelp:0,coral:0,grape:0,shell:0}},city:null,cityT:0,
+  mix:[null,null],inc:[null,null],incN:2,dragons:[],found:{},bubbles:[],deco:[],lamboCd:0,lambo:{x:.5,y:.35,tx:.6,ty:.3},station:0,party:false,allStars:false,race:{runs:0,gold:0,silver:0,bronze:0,best:0},league:{won:0,runs:0},rts:{won:0,runs:0},sea:{found:{},dives:0},shoot:{won:0,runs:0},bub:{won:0,runs:0,best:0},brawl:{won:0,runs:0},snake:{runs:0,best:0},eggs:{runs:0,best:0},spit:{runs:0,won:0,best:0},lab:{done:{}},genes:[],eco:{},town:null,farm:{plots:[null,null,null,null,null,null],bag:{kelp:0,coral:0,grape:0,shell:0}},city:null,cityT:0,
   nextId:1,stats:{mix:0,hatch:0,feed:0,pop:0,taps:0},won:false,ev:[]};
  S._r=rng(S.seed);return S;}
 function R(S){if(!S._r)S._r=rng((S.seed+Math.floor(S.t*1000))|0);return S._r();}
@@ -943,12 +949,12 @@ function hint(S){
 
 function save(S){const o={};for(const k in S)if(k!=='ev'&&k[0]!=='_')o[k]=S[k];return JSON.stringify(o);}
 function fixInc(S){if(S._fix){hatch(S,2);S.inc.length=2;S.incN=2;delete S._fix;}}
-function load(str){try{const o=JSON.parse(str);if(!o||o.v!==1||!Array.isArray(o.dragons))return null;o.ev=[];if(o.station==null){o.station=0;o.party=false;o.allStars=false;}if(!o.race)o.race={runs:0,gold:0,silver:0,bronze:0,best:0};if(!o.league)o.league={won:0,runs:0};if(!o.rts)o.rts={won:0,runs:0};if(!o.sea)o.sea={found:{},dives:0};if(!o.shoot)o.shoot={won:0,runs:0};if(!o.bub)o.bub={won:0,runs:0,best:0};if(!o.brawl)o.brawl={won:0,runs:0};if(!o.snake)o.snake={runs:0,best:0};if(o.city){const C=CTY();const c=C&&C.load(o.city);if(C&&!c)o.city=null;}if(!o.eggs)o.eggs={runs:0,best:0};if(!o.lab||typeof o.lab.done!=='object')o.lab={done:{}};if(!o.eco||typeof o.eco!=='object')o.eco={};for(const k in o.eco){const e=o.eco[k];if(!e||typeof e!=='object'){delete o.eco[k];continue;}for(const q of ['v','c','g','s'])e[q]=Math.max(0,Math.min(ECO_ITEM[q].max,e[q]|0));e.food=BAG[e.food]?e.food:null;e.foodT=Math.max(0,+e.foodT||0);e.chest=Math.max(0,Math.min(ECO_CHEST,+e.chest||0));}
+function load(str){try{const o=JSON.parse(str);if(!o||o.v!==1||!Array.isArray(o.dragons))return null;o.ev=[];if(o.station==null){o.station=0;o.party=false;o.allStars=false;}if(!o.race)o.race={runs:0,gold:0,silver:0,bronze:0,best:0};if(!o.league)o.league={won:0,runs:0};if(!o.rts)o.rts={won:0,runs:0};if(!o.sea)o.sea={found:{},dives:0};if(!o.shoot)o.shoot={won:0,runs:0};if(!o.bub)o.bub={won:0,runs:0,best:0};if(!o.brawl)o.brawl={won:0,runs:0};if(!o.snake)o.snake={runs:0,best:0};if(o.city){const C=CTY();const c=C&&C.load(o.city);if(C&&!c)o.city=null;}if(!o.eggs)o.eggs={runs:0,best:0};if(!o.spit||typeof o.spit!=='object')o.spit={runs:0,won:0,best:0};if(!o.lab||typeof o.lab.done!=='object')o.lab={done:{}};if(!o.eco||typeof o.eco!=='object')o.eco={};for(const k in o.eco){const e=o.eco[k];if(!e||typeof e!=='object'){delete o.eco[k];continue;}for(const q of ['v','c','g','s'])e[q]=Math.max(0,Math.min(ECO_ITEM[q].max,e[q]|0));e.food=BAG[e.food]?e.food:null;e.foodT=Math.max(0,+e.foodT||0);e.chest=Math.max(0,Math.min(ECO_CHEST,+e.chest||0));}
  if(!Array.isArray(o.genes))o.genes=[];o.genes=o.genes.filter(g=>g&&typeof g==='object').slice(0,GENE_MAX).map(g=>geneClean(g)).filter(Boolean);if(!o.farm||!Array.isArray(o.farm.plots))o.farm={plots:[null,null,null,null,null,null],bag:{kelp:0,coral:0,grape:0,shell:0}};for(const k of ['kelp','coral','grape','shell'])o.farm.bag[k]=Math.max(0,o.farm.bag[k]|0);
 // 第 3 個孵化器換成「一鍵收泡泡」：舊存檔的第 3 格蛋搬到空格，沒有空格就直接孵出來，珍珠退回
 if(o.incN>2){const g=o.inc[2];o.inc.length=2;o.incN=2;o.pearls+=50;if(g){const j=o.inc.findIndex(x=>!x);if(j>=0)o.inc[j]=g;else{o.inc.push(Object.assign(g,{left:0}));o.incN=3;o._fix=true;}}}if(o._fix)fixInc(o);townClean(o);return o;}catch(_){return null;}}
 
-const API={TOWN_W,TOWN_H,PLAZA,GATE,FARM_WH,HOUSE_COST,BUILD_T,ROOFS,PATHS,TDECO,townNew,townOf,residents,houseOf,homeless,occ,canPut,findSpot,houseCost,canBuild,build,setRoof,moveThing,buyDeco,placeDeco,storeDeco,setPath,townMigrate,townClean,TEMPN,LIGHTN,ECO_ITEM,ECO_CHEST,ECO_FOOD,PREF,ecoPref,ecoOf,ecoEnv,ecoComfort,ecoHas,ecoPlace,ecoFeed,ecoCollect,GENE,GENE_PARTS,GENE_COLORS,GENE_PERS,GENE_PERS_MAX,GENE_COUNTS,GENE_MAX,GENE_OUT,GENE_EL_CAP,GENE_DEF,GENE_EXAMPLE,SCALE,LEN_UNIT,geneInt,geneLen,geneFromV1,geneTotals,bigComma,bigZh,isPow2,geneCombos,geneScale,lenLog,fmtLog,geneOut,geneCost,canSummon,summon,geneRelease,geneClean,labReward,CROP,BAG,plant,cropReady,harvest,useCrop,AWAY_MAX,away,TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
+const API={SPIT_STEP,canSpit,spitReward,TOWN_W,TOWN_H,PLAZA,GATE,FARM_WH,HOUSE_COST,BUILD_T,ROOFS,PATHS,TDECO,townNew,townOf,residents,houseOf,homeless,occ,canPut,findSpot,houseCost,canBuild,build,setRoof,moveThing,buyDeco,placeDeco,storeDeco,setPath,townMigrate,townClean,TEMPN,LIGHTN,ECO_ITEM,ECO_CHEST,ECO_FOOD,PREF,ecoPref,ecoOf,ecoEnv,ecoComfort,ecoHas,ecoPlace,ecoFeed,ecoCollect,GENE,GENE_PARTS,GENE_COLORS,GENE_PERS,GENE_PERS_MAX,GENE_COUNTS,GENE_MAX,GENE_OUT,GENE_EL_CAP,GENE_DEF,GENE_EXAMPLE,SCALE,LEN_UNIT,geneInt,geneLen,geneFromV1,geneTotals,bigComma,bigZh,isPow2,geneCombos,geneScale,lenLog,fmtLog,geneOut,geneCost,canSummon,summon,geneRelease,geneClean,labReward,CROP,BAG,plant,cropReady,harvest,useCrop,AWAY_MAX,away,TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
  STATION,ALL_STARS,stn,krillMax,elRegen,starTotal,canBuild,build,newGame,tick,result,pickEl,unslot,canMix,mix,tapEgg,hatch,canFeed,feed,pop,tapLambo,canBuyInc,buyInc,canBuyDeco,buyDeco,moveDeco,
  nFound,starOn,elUnlocked,freeInc,dragon,hint,save,load,recipeKey:key,RECIPE,pearlEvery};
 G.HATCH=API;if(typeof module!=='undefined')module.exports=API;
@@ -997,7 +1003,7 @@ async function cloudStart(){try{const C=window.claude;if(!C||typeof C.use!=='fun
    // 這台裝置的進度比較多：先把帳號裡原本的存檔另外留一份（hatch_prev），再換成這台的
    if(pc>0){try{await db.doc(path+'_prev').set({code:d.code,at:+d.at||0,kept:Date.now()});}catch(_){}}}}
  cloud=db;cloudPath=path;cloudState='on';cloudSave();}catch(_){cloudState='err';}}
-function progress(s){try{return H.nFound(s)*1000+H.stn(s)*400+s.dragons.length*30+H.starTotal(s)*20+((s.city&&s.city.pop)|0)*3+['race','league','rts','shoot','bub','brawl','snake','eggs'].reduce((a,k)=>a+((s[k]&&(s[k].runs|0))>0?15:0),0)+((s.sea&&s.sea.dives)|0?15:0);}catch(_){return 0;}}
+function progress(s){try{return H.nFound(s)*1000+H.stn(s)*400+s.dragons.length*30+H.starTotal(s)*20+((s.city&&s.city.pop)|0)*3+['race','league','rts','shoot','bub','brawl','snake','eggs','spit'].reduce((a,k)=>a+((s[k]&&(s[k].runs|0))>0?15:0),0)+((s.sea&&s.sea.dives)|0?15:0);}catch(_){return 0;}}
 function cloudNote(){return {on:'☁️ 進度會自動存到你的 Claude 帳號，重開或換裝置登入同一個帳號都讀得回來。備份碼可以再多存一份。',
  off:'💾 進度存在這台裝置的瀏覽器裡。清掉瀏覽器資料、換裝置或換瀏覽器以前，先把備份碼複製起來存好（例如貼到備忘錄），之後貼回來就能接著玩。',
  wait:'☁️ 正在連到你的 Claude 帳號，進度先存在這台裝置。',err:'☁️ 現在連不到雲端存檔，進度先存在這台裝置，記得複製備份碼。'}[cloudState];}
@@ -1230,6 +1236,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   h+=`<h2 style="margin-top:16px">🫧 任務：泡泡小龍</h2><p class="story">在珊瑚台上跳來跳去，吹泡泡包住淘氣的小螃蟹、河豚和小章魚，戳破就變成珍珠。4 關。</p>${pick('data-bu',H.canBub(S))}<p class="story">全破 ${BU.won||0} 次・最多過 ${BU.best||0} 關</p>`;
   const BW=S.brawl||{};h+=`<h2 style="margin-top:16px">🥊 任務：巨龍競技場</h2><p class="story">騎一條自己養大的龍，跟另一條養大的龍來一場練習賽，把對方推出畫面 3 次就贏。大家都是好朋友，誰都不會受傷。</p>${pick('data-br',H.canBrawl(S))}<p class="story">贏了 ${BW.won||0} 次・比了 ${BW.runs||0} 場</p>`;
   const SN=S.snake||{},EG=S.eggs||{};h+=`<h2 style="margin-top:16px">🦐 任務：海底貪食龍</h2><p class="story">帶著龍在海底吃磷蝦，每吃一隻就長一格。游出畫面會從另一邊回來，只有撞到自己的身體才會停。</p>${pick('data-sn',H.canSnake(S))}<p class="story">最長 ${SN.best||0} 格・玩了 ${SN.runs||0} 次</p>`;
+  const SPw=H.canSpit(S),SPs=S.spit||{};h+=`<h2 style="margin-top:16px">🤪 任務：Rex 吐痰攻擊 <small style="font-size:13px;background:#ffd23f;color:#2a1a00;border-radius:10px;padding:1px 8px">💡 Rex 發明</small></h2><p class="story">龍們一隻一隻游過來跟 Rex 玩吐痰大戰，每隻龍有 10 顆心。吃到泡泡裡的獎勵，痰會變成黏黏痰、粉紅口香糖和各種元素痰。龍也會吐子彈回來！</p>${SPw?`<p class="rcbig">🔒</p><p class="story" style="font-size:18px;font-weight:800">${SPw}</p>`:`<button class="big" data-act="spit">🤪 開始吐！</button>`}<p class="story">9 隻全黏走 ${SPs.won||0} 次・最多黏走 ${SPs.best||0} 隻</p>`;
   const ew=H.canEggs(S);h+=`<h2 style="margin-top:16px">🥚 任務：元素蛋堆堆樂</h2><p class="story">兩顆一組的元素蛋慢慢掉下來，4 顆以上一樣顏色的蛋碰在一起就會孵化。連鎖會跳出龍寶寶！</p>${ew?`<p class="rcbig">🔒</p><p class="story" style="font-size:18px;font-weight:800">${ew}</p>`:`<button class="big" data-act="eggs">🥚 開始堆蛋</button>`}<p class="story">最高 ${EG.best||0} 分・玩了 ${EG.runs||0} 次</p>`;}
  else if(m.kind==='reward'){const rw=m.arg,D=H.D[rw.key];
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
@@ -1245,6 +1252,8 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   h+=m.kind==='snreward'?`<h2>${rw.win?'🎉 超級長龍！':'🐉 長到 '+rw.len+' 格！'}</h2><img class="dimg" src="${durl(rw.ride)}" style="width:200px" alt="${H.D[rw.ride].n}"><p class="story">${H.D[rw.ride].n}長到 ${rw.len} 格（最長 ${rw.best} 格）。帶回來：</p>`
    :`<h2>${rw.score>=500?'🎉 堆蛋高手！':'🥚 堆蛋回來了！'}</h2><p class="story">最高 ${rw.score} 分${rw.babies?'，跳出 '+rw.babies+' 隻龍寶寶':''}。帶回來：</p>`;
   h+=`<div class="rw">${parts.join('')}</div><button class="big" data-act="close">好！</button>`;}
+ else if(m.kind==='spreward'){const rw=m.arg;const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
+  h+=`<h2>${rw.win?'🎉 9 隻龍全部黏走了！':'🤪 黏走了 '+rw.stuck+' 隻龍！'}</h2><p class="story">Rex 發明的吐痰攻擊${rw.win?'大成功':'好好玩'}！龍們都去洗澡了。帶回來：</p><div class="rw">${parts.join('')}</div><button class="big" data-act="close">好！</button>`;}
  else if(m.kind==='brreward'){const rw=m.arg,D=H.D[rw.ride],F=H.D[rw.foe];const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
   h+=`<h2>${rw.win?'🎉 練習賽贏了！':'💪 '+F.n+'贏了這場，下次再來！'}</h2><div style="display:flex;justify-content:center;gap:8px"><img class="dimg" src="${durl(rw.ride)}" style="width:150px" alt="${D.n}"><img class="dimg" src="${durl(rw.foe)}" style="width:150px;transform:scaleX(-1)" alt="${F.n}"></div><p class="story">${D.n}和${F.n}比完握握手。帶回來：</p><div class="rw">${parts.join('')}</div><button class="big" data-act="close">好！</button>`;}
  else if(m.kind==='shreward'||m.kind==='bureward'){const rw=m.arg,D=H.D[rw.ride];const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
@@ -1255,7 +1264,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/28-v19（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/28-v20（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
@@ -1291,6 +1300,7 @@ mod.addEventListener('click',ev=>{audio();const t=ev.target&&ev.target.closest&&
  if(a.sh&&H.D[a.sh]){if(!H.canShoot(S))goMission({type:'shoot',ride:a.sh},'shoot.html#mission=1&ride='+a.sh+'&diff=0');return;}
  if(a.sn&&H.D[a.sn]){if(!H.canSnake(S))goMission({type:'snake',ride:a.sn},'snake-v2.html#mission=1&ride='+a.sn);return;}
  if(a.act==='city'){if(!H.canCity(S))goMission({type:'city'},'city25.html#mission=1');return;}
+ if(a.act==='spit'){if(!H.canSpit(S))goMission({type:'spit'},'spit.html#mission=1');return;}
  if(a.act==='eggs'){if(!H.canEggs(S))goMission({type:'eggs'},'eggs-v2.html#mission=1');return;}
  if(a.br&&H.D[a.br]){if(!H.canBrawl(S)){const foe=H.brawlFoe(S,a.br);if(foe)goMission({type:'brawl',ride:a.br,foe},'brawl-v2.html#mission=1&p='+a.br+'&o='+foe);}return;}
  if(a.bu&&H.D[a.bu]){if(!H.canBub(S))goMission({type:'bub',ride:a.bu},'bubble-v5.html#mission=1&ride='+a.bu);return;}
@@ -1325,12 +1335,12 @@ $('racb').addEventListener('click',()=>{audio();open('race');});
 let racing=null,pending=null,cityDirty=false;
 function goRace(k){goMission({type:'race',k},'race.html#mission='+k+'&diff='+H.raceDiff(S));}
 function goLeague(hero,boss){if(H.canLeague(S)||!H.leagueHeroes(S).includes(hero))return;const ally=H.leagueAlly(S,hero,boss);goMission({type:'league',hero,boss},'boss.html#mission='+hero+'&ally='+ally+'&boss='+boss+'&won='+(S.league?S.league.won:0)+'&diff=0');}
-function goMission(r,url){close();racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city|lab)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
+function goMission(r,url){close();racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city|lab|spit)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
 $('racef').src=url;try{if(AC)AC.suspend();}catch(_){}}
 function endRace(){if(!racing)return;racing=null;$('raceov').hidden=true;$('racef').src='about:blank';try{if(AC&&snd)AC.resume();}catch(_){}last=0;lastPanel='';
  if(pending){const p=pending;pending=null;open(p.kind,p.rw);SFX.hatch();}store();}
 $('racex').addEventListener('click',endRace);
-window.addEventListener('message',ev=>{const d=ev.data;const SRC={lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
+window.addEventListener('message',ev=>{const d=ev.data;const SRC={lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',spit:'rexspit',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
  if(racing.type==='lab'){if(d.type==='done'){const rw=H.labReward(S,d.id);if(rw){racing.n=(racing.n||0)+1;racing.got=(racing.got||0)+rw.pearls;if(rw.el)racing.el=(racing.el||0)+1;store();}}
   else if(d.type==='exit'){const r=racing;endRace();if(r.n)toast('🧪 小實驗室：過了 '+r.n+' 關，珍珠 +'+r.got+(r.el?'、元素 +'+r.el:''));cloudSave();}return;}
  if(racing.type==='city'){if(d.type==='ready'){try{f.contentWindow.postMessage({src:'rexhatch',type:'init',city:S.city||null,big:H.bigs(S)},'*');}catch(_){}}
@@ -1341,6 +1351,7 @@ window.addEventListener('message',ev=>{const d=ev.data;const SRC={lab:'rexlab',r
   else if(racing.type==='shoot'){if(!racing.done){racing.done=true;const rw=H.shootReward(S,racing.ride,!!d.win,+d.pearls||0);if(rw){pending={kind:'shreward',rw};store();}}}
   else if(racing.type==='bub'){if(!racing.done){racing.done=true;const rw=H.bubReward(S,racing.ride,!!d.win,+d.cleared||0,+d.pearls||0,d.el&&typeof d.el==='object'?d.el:{});if(rw){pending={kind:'bureward',rw};store();}}}
   else if(racing.type==='snake'){if(!racing.done){racing.done=true;const rw=H.snakeReward(S,racing.ride,+d.len||0,+d.gold||0);if(rw){pending={kind:'snreward',rw};store();}}}
+  else if(racing.type==='spit'){if(!racing.done){racing.done=true;const rw=H.spitReward(S,!!d.win,+d.stuck||0,+d.pearls||0);if(rw){pending={kind:'spreward',rw};store();}}}
   else if(racing.type==='eggs'){if(!racing.done){racing.done=true;const rw=H.eggReward(S,+d.best||0,+d.babies||0,d.cleared&&typeof d.cleared==='object'?d.cleared:{});if(rw){pending={kind:'egreward',rw};store();}}}
   else if(racing.type==='brawl'){if(!racing.done){racing.done=true;const rw=H.brawlReward(S,racing.ride,racing.foe,!!d.win,+d.ko||0);if(rw){pending={kind:'brreward',rw};store();}}}
   else if(racing.type==='sea'){if(!racing.done){racing.done=true;const rw=H.seaReward(S,d.found,+d.metal||0);if(rw){pending={kind:'sreward',rw};store();}}}
@@ -1379,7 +1390,7 @@ function onEvents(){popSnd=false;for(const e of S.ev){
  else if(e.t==='star'){setTimeout(()=>toast('⭐ 星星元素出現了！'),2600);}
  else if(e.t==='allfound'){setTimeout(()=>open('all'),1800);}
  else if(e.t==='popall'){SFX.buy();toast('🫧 收集了 '+e.n+' 個泡泡！');}
- else if(['race','league','rts','sea','shoot','bub','brawl','snake','eggs'].includes(e.t)){lastPanel='';}
+ else if(['race','league','rts','sea','shoot','bub','brawl','snake','eggs','spit'].includes(e.t)){lastPanel='';}
  else if(e.t==='build'){toast('🏠 '+H.STATION[e.n-1].n+' 蓋好了！');burst(W*.2,Hh*.7,30,'#ffe066');}
  else if(e.t==='party'){setTimeout(()=>open('party'),900);}
  else if(e.t==='allstars'){setTimeout(()=>open('allstars'),2200);}
@@ -1795,7 +1806,7 @@ window.__hatchTest={cloud:()=>({state:cloudState,path:cloudPath,pend:!!cloudPend
 })();
 
 </script>
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/28-v19 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/28-v20 web</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
