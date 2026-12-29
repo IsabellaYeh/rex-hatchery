@@ -771,12 +771,13 @@ const cfg={diff:0,sound:true,auto:false};
 /* 孵龍站任務模式 */
 const MQ=(()=>{const o={};try{for(const m of (location.hash||'').slice(1).split('&')){const [a,b]=m.split('=');if(a)o[a]=b;}}catch(_){}return o;})();
 const MISSION=MQ.mission==='1';const MOWN=MISSION?(MQ.own||'').split(',').filter(k=>['little','rainbow','ancient','mech'].includes(k)):null;
-const missionCfg=()=>{if(MISSION){cfg.diff=0;}};missionCfg();
+const missionCfg=()=>{if(MISSION){cfg.diff=Math.max(0,Math.min(2,+MQ.diff||0));}};missionCfg(); // v24：孩子在孵龍站選的難度（簡單＝超簡單＋小幫手）
 if(MISSION&&document.body)document.body.classList.add('mission');
 /* v11：任務模式也能中途存檔，但存在自己的名字，不會蓋掉深海基地自己的存檔 */
 if(MISSION)window.RTS_SAVEKEY=MQ.tk==='1'?'rex-hatch-rts-mission-TEST':'rex-hatch-rts-mission-v1';
 if(MISSION){const mh=document.getElementById('mhome');if(mh){mh.hidden=false;mh.onclick=()=>{try{window.parent.postMessage({src:'rexrts',type:'exit'},'*');}catch(_){}};}}
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexrts'},o),'*');}catch(_){}};
+addEventListener('message',ev=>{const d=ev.data;if(MISSION&&d&&d.src==='rexhatch'&&d.type==='quit'){try{if(state==='play'&&S&&!S.over)saveNow(true);}catch(_){}tellHome({type:'exit'});}});
 
 let cam={x:0,y:640},zoom=1,base=1,dpr=1,cw=1280,ch=720;
 let sel=new Set(),selB=0,placing=null,ghost=null,panMode=false;
@@ -1362,6 +1363,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

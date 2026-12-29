@@ -584,10 +584,13 @@ const cfg={dragon:'sixteen_fin',diff:1,track:'fixed',sound:true};
 const ME=0;
 /* 孵龍站任務模式 */
 const MISSION=(()=>{try{const m=/mission=(\w+)/.exec(location.hash||'');return m&&D[m[1]]?m[1]:null;}catch(_){return null;}})();
-const MDIFF=(()=>{try{const m=/diff=(\d)/.exec(location.hash||'');return m?Math.min(1,+m[1]):0;}catch(_){return 0;}})();
+const MDIFF=(()=>{try{const m=/diff=(\d)/.exec(location.hash||'');return m?Math.min(2,+m[1]):0;}catch(_){return 0;}})();
 const missionCfg=()=>{if(MISSION){cfg.dragon=MISSION;cfg.diff=MDIFF;cfg.track='fixed';}};
 missionCfg();if(MISSION)document.body.classList.add('mission');
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexrace'},o),'*');}catch(_){}};
+// v24：中途離開先結算（算沒跑完，一樣有獎品），再回孵龍站；孵龍站按 ✕ 也一樣
+const mQuit=()=>{if(S&&!S._msent){S._msent=1;tellHome({type:'done',key:cfg.dragon,place:0,fin:false});}tellHome({type:'exit'});};
+addEventListener('message',ev=>{const d=ev.data;if(MISSION&&d&&d.src==='rexhatch'&&d.type==='quit')mQuit();});
 /* 美術圖：Rex、Lambo（使用者的像素圖）和第五季的龍 */
 const ART=window.RACE_ART||{},IMG={};
 const ok=k=>{const m=IMG[k];return !!(m&&m.complete&&m.naturalWidth);};
@@ -962,7 +965,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.dataset.diff){cfg.diff=+b.dataset.diff;syncMenu();}
  else if(b.dataset.track){cfg.track=b.dataset.track;syncMenu();}});
 $('go').onclick=start;$('again').onclick=start;
-$('tomenu').onclick=$('quit').onclick=()=>{if(MISSION){tellHome({type:'exit'});return;}paused=false;setOv(pausev,false);setOv(endv,false);state='menu';KM&&KM.show(false);S=null;pw.hidden=true;$('pausebtn').hidden=true;KM&&KM.show(false);setOv(menu,true);};
+$('tomenu').onclick=$('quit').onclick=()=>{if(MISSION){mQuit();return;}paused=false;setOv(pausev,false);setOv(endv,false);state='menu';KM&&KM.show(false);S=null;pw.hidden=true;$('pausebtn').hidden=true;KM&&KM.show(false);setOv(menu,true);};
 $('resume').onclick=togglePause;$('pausebtn').onclick=togglePause;
 $('snd').onclick=()=>{cfg.sound=!cfg.sound;if(cfg.sound)audioOn();syncMenu();};
 function start(){audioOn();if(AC&&AC.state==='suspended')AC.resume();
@@ -981,7 +984,7 @@ function showEnd(){state='end';$('pausebtn').hidden=true;KM&&KM.show(false);pw.h
  $('mystats').textContent=`撞到障礙物 ${me.stats.crash} 次，吃到 ${me.stats.orbs} 顆元素珠（其中 ${me.stats.help||0} 顆是 Lambo 撿的），放了 ${me.stats.pw} 次大招，打中對手 ${me.stats.hits} 次，被打中 ${me.stats.hitBy} 次。`;
  const good=me.fin&&me.place<=2;$('rexpic').src=ART[good?'rex_win':'rex_scared']||'';$('lambopic').src=ART[good?'lambo_win':'lambo_scared']||'';
  setOv(endv,true);
- if(MISSION)tellHome({type:'done',key:cfg.dragon,place:me.fin?me.place:0,fin:!!me.fin});}
+ if(MISSION&&!S._msent){S._msent=1;tellHome({type:'done',key:cfg.dragon,place:me.fin?me.place:0,fin:!!me.fin});}}
 /* 選角卡片的小圖 */
 function drawPreviews(){for(const c of document.querySelectorAll('canvas[data-prev]')){const k=c.dataset.prev;const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,320,180);g.scale(1.25,1.25);
  const v={};for(let i=0;i<60;i++){updSeg(150,82,v,.05);}const sp=D[k].sprite&&ok(D[k].sprite)?SPRITE[D[k].sprite]:null;
@@ -1082,6 +1085,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

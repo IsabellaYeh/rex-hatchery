@@ -207,6 +207,7 @@ const KKx=window.KK||null;
 const COLS=24,ROWS=18,C=24,VW=COLS*C,VH=ROWS*C,GOAL=30,MAXLEN=60;
 const MQ=(()=>{const o={};try{for(const m of (location.hash||'').slice(1).split('&')){const [a,b]=m.split('=');if(a)o[a]=decodeURIComponent(b||'');}}catch(_){}return o;})();
 const MISSION=MQ.mission==='1';
+const DIFF=Math.max(0,Math.min(2,+MQ.diff||0)),SB=[3.2,4,4.8][DIFF],SMAX=[6,7,8][DIFF]; // v24：孩子在孵龍站選的難度
 const RIDE=ART['s05_'+MQ.ride]?MQ.ride:'little_ancient';
 const COL={little_ancient:'#7fe0ff',rainbow_sea:'#ff9df0',ancient:'#46f0d2',sixteen_fin:'#ffe066',mech:'#9ad7ff',dark_demon:'#b07cff',night_king:'#7f9cff',hydra:'#ffa94d',cosmic_king:'#d68bff'}[RIDE]||'#7fe0ff';
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexsnake'},o),'*');}catch(_){}};
@@ -232,7 +233,7 @@ function newGame(){const y=Math.floor(ROWS/2),body=[];for(let i=0;i<3;i++)body.p
 function free(x,y){return !G.body.some(s=>s.x===x&&s.y===y)&&!G.food.some(f=>f.x===x&&f.y===y)&&!(G.gold&&G.gold.x===x&&G.gold.y===y);}
 function spot(){for(let n=0;n<500;n++){const x=rnd(COLS),y=rnd(ROWS),h=G.body[0];if(free(x,y)&&Math.abs(x-h.x)+Math.abs(y-h.y)>2)return {x,y};}return null;}
 function addFood(){const p=spot();if(p)G.food.push({x:p.x,y:p.y,ph:Math.random()*6});}
-const speed=()=>Math.min(7,4+(G.body.length-3)*.09); // 每秒走幾格：一開始慢慢的
+const speed=()=>Math.min(SMAX,SB+(G.body.length-3)*.09); // 每秒走幾格：一開始慢慢的
 function turn(d){if(!G||G.state!=='play')return;const last=G.q.length?G.q[G.q.length-1]:G.dir;if(d===last||d===OPP[last]||G.q.length>=2)return;G.q.push(d);SFX.turn();}
 function tick(){const g=G;if(g.q.length)g.dir=g.q.shift();const [dx,dy]=DIRS[g.dir],h=g.body[0];
  const nx=(h.x+dx+COLS)%COLS,ny=(h.y+dy+ROWS)%ROWS; // 穿過邊邊從另一邊回來
@@ -303,14 +304,17 @@ $('sndb').onclick=()=>{snd=!snd;$('sndb').textContent=snd?'🔊':'🔇';if(snd)a
 $('full').onclick=()=>{if(G&&G.state==='play')endRun(true);};
 function showEnd(){const g=G;$('etitle').textContent=g.maxLen>=GOAL?'🎉 超級長龍！長到 '+g.maxLen+' 格':'🐉 長到 '+g.maxLen+' 格！';
  $('esub').textContent='吃了 '+g.ate+' 隻磷蝦'+(g.golds?'、'+g.golds+' 顆金珍珠':'')+'。'+(MISSION?'':'最好的紀錄是 '+best+' 格。');$('end').classList.add('on');
- if(MISSION)tellHome({type:'done',len:g.maxLen,ate:g.ate,gold:g.golds,win:g.maxLen>=GOAL});}
-function start(){audio();newGame();$('menu').classList.remove('on');$('end').classList.remove('on');}
+ if(MISSION&&!sent){sent=true;tellHome({type:'done',len:g.maxLen,ate:g.ate,gold:g.golds,win:g.maxLen>=GOAL});}}
+let sent=false;
+function start(){audio();sent=false;newGame();$('menu').classList.remove('on');$('end').classList.remove('on');}
 $('go').onclick=start;$('again').onclick=start;
 $('tohome').onclick=()=>{if(MISSION)tellHome({type:'exit'});else{$('end').classList.remove('on');$('menu').classList.add('on');}};
 $('mdesc').textContent='Rex 和'+(NAMES[RIDE]||'小龍')+'出發吃磷蝦！';if(MISSION){$('tohome').textContent='回孵龍站';$('again').hidden=true;}
 let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
  if(G)step(dt);render();}
 requestAnimationFrame(frame);
+// v24：孵龍站按 ✕ 時先結算這一場（撿到的帶回家），再回家
+addEventListener('message',ev=>{const d=ev.data;if(!MISSION||!d||d.src!=='rexhatch'||d.type!=='quit')return;if(G&&!sent){sent=true;tellHome({type:'done',len:G.maxLen,ate:G.ate,gold:G.golds,win:G.maxLen>=GOAL});}tellHome({type:'exit'});});
 window.__snakeTest={tapTurn,get ctl(){return ctlMode;},setCtl,get K(){return K;},get OX(){return OX;},get OY(){return OY;},C,get G(){return G;},start,turn,step,COLS,ROWS};
 })();
 
@@ -401,6 +405,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

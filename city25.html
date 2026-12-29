@@ -239,8 +239,8 @@ function tick(c,dt,out){c.t+=dt;c.boost=Math.max(0,c.boost-dt);c.gT+=dt;c.iT+=dt
     const p=.22+(near(c,x,y,'n',3)?.2:0)+(happyAt(c,x,y)>=80?.1:0);if(rnd()<p){c.lv[i]++;room-=add;if(c.lv[i]===1)out.push({t:'move',x,y});}}}
   stats(c);for(const m of MS)if(c.pop>=m.pop&&!c.ms[m.k]){c.ms[m.k]=1;out.push({t:'ms',k:m.k,m:m.m});}}
  while(c.iT>=10){c.iT-=10;const s=stats(c);const n=Math.round(1+c.pop*.1+s.farms*.5);c.shells=Math.min(99999,c.shells+n);out.push({t:'pay',n});}
- // 小事件：暖流、迷路的小魚群。點一下就解決，沒點也只是自己離開
- if(c.ev){c.ev.left-=dt;if(c.ev.left<=0){out.push({t:'evgone',k:c.ev.k});c.ev=null;c.evT=50+rnd()*40;}}
+ // 小事件：暖流、迷路的小魚群。點一下就解決；v24（不製造錯失焦慮）：不會自己離開，等孩子有空再點
+ if(c.ev){/* 等著 */}
  else{c.evT-=dt;if(c.evT<=0){const hs=[],rs=[];for(let i=0;i<c.g.length;i++){if(c.g[i]==='h'&&c.lv[i]>0)hs.push(i);if(c.g[i]==='r')rs.push(i);}
   const warm=hs.length&&(rnd()<.5||!rs.length),pool=warm?hs:rs;if(pool.length){const i=pool[Math.floor(rnd()*pool.length)];c.ev={k:warm?'warm':'fish',x:i%COLS,y:Math.floor(i/COLS),left:25};out.push({t:'ev',k:c.ev.k});}else c.evT=30;}}
  return out;}
@@ -545,6 +545,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

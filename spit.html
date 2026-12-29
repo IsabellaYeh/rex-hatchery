@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:none}
 <div id="toast"></div><div id="err"></div><div id="ver">v1</div>
 <div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo 深海孵龍站</small>🤪 Rex 吐痰攻擊</h1>
  <p class="credit">💡 這個遊戲是 Rex 發明的！</p>
- <p>龍們一隻一隻游過來，跟 Rex 玩吐痰大戰。每隻龍有 10 顆心，吐中一次少一顆，10 顆都沒了，牠就會變得黏黏的，游去洗澡。龍也會吐痰回來，被打到 Rex 的大愛心會慢慢變少：🟢 綠痰讓 Rex 走得慢、🩷 粉紅口香糖把 Rex 黏住走不動、🟤 噁心痰讓 Rex 噁到 1 秒不能動也不能吐。龍的元素痰也不一樣：💧 把 Rex 沖開、✨ 頭暈一下、🌑 眼前變黑、🪨 比較痛、⚙️ 吐得比較慢、⭐ 轉圈圈。</p>
+ <p>龍們一隻一隻游過來，跟 Rex 玩吐痰大戰。每隻龍有 10 顆心（在孵龍站選簡單是 8 顆、挑戰是 13 顆），吐中一次少一顆，心都沒了，牠就會變得黏黏的，游去洗澡。龍也會吐痰回來，被打到 Rex 的大愛心會慢慢變少：🟢 綠痰讓 Rex 走得慢、🩷 粉紅口香糖把 Rex 黏住走不動、🟤 噁心痰讓 Rex 噁到 1 秒不能動也不能吐。龍的元素痰也不一樣：💧 把 Rex 沖開、✨ 頭暈一下、🌑 眼前變黑、🪨 比較痛、⚙️ 吐得比較慢、⭐ 轉圈圈。</p>
  <p>吃到泡泡裡的獎勵，痰就會變：🟢 黏黏痰讓龍變慢、🩷 粉紅口香糖把龍黏住、還有 💧✨🌑🪨⚙️⭐ 各種元素痰。</p>
  <p id="mdesc"></p>
  <button class="go" id="go">開始吐！</button><p style="font-size:13px;opacity:.7">點一下就吐一口。按住畫面：Rex 走過去，嘴邊的痰越積越大，放開就往手指那邊吐出大痰（大痰打 2～4 顆心）。吐到子彈可以把子彈打掉。電腦：← → 走路，空白鍵按住再放開。</p></div></div>
@@ -211,6 +211,7 @@ const KKx=window.KK||null;
 const VW=800,VH=480,FLOOR=440,TOP=40,DHEARTS=10,REX_HP=100;
 const MQ=(()=>{const o={};try{for(const m of (location.hash||'').slice(1).split('&')){const [a,b]=m.split('=');if(a)o[a]=decodeURIComponent(b||'');}}catch(_){}return o;})();
 const MISSION=MQ.mission==='1';
+const DIFF=Math.max(0,Math.min(2,+MQ.diff||0)),DH=[8,10,13][DIFF],FR=[1.25,1,.8][DIFF]; // v24：孩子在孵龍站選的難度
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexspit'},o),'*');}catch(_){}};
 // ---------- 聲音 ----------
 let AC=null,snd=true;
@@ -249,7 +250,7 @@ const LINES=['哎呀黏黏的！我去洗澡了～','好好玩！下次再來！
 // ---------- 遊戲狀態 ----------
 let G=null,runPearls=0,stuck=0;
 function newDragon(i){const k=ORDER[i],big=BIG[k]||0,w=k==='little_ancient'?96:big?150+big*40:124;const fromL=i%2===0;
- return {k,i,x:fromL?-w:VW+w,y:150,base:110+Math.random()*60,vx:(fromL?1:-1)*(70+i*9),w,hp:DHEARTS,slowT:0,gumT:0,stunT:0,fireT:2.2,ph:Math.random()*6,spots:[],enter:true,leaving:false,leaveT:0,say:null,el:(ELOF[k]||['water'])[0],flash:0};}
+ return {k,i,x:fromL?-w:VW+w,y:150,base:110+Math.random()*60,vx:(fromL?1:-1)*(70+i*9),w,hp:DH,slowT:0,gumT:0,stunT:0,fireT:2.2,ph:Math.random()*6,spots:[],enter:true,leaving:false,leaveT:0,say:null,el:(ELOF[k]||['water'])[0],flash:0};}
 function newGame(from){G={t:0,state:'play',di:from|0,d:null,hp:REX_HP,rx:VW/2,rvx:0,face:1,cd:0,sp:'spit',spT:0,shots:[],drips:[],puds:[],splats:[],bul:[],items:[],fx:[],texts:[],itemT:4,nextT:1.2,inv:0,spitAnim:0,walkT:0,ch:-1,goo:[],rSlow:0,rStuck:0,rSick:0,rPush:0,rDizzy:0,rDark:0,rGear:0,shake:0};G.d=null;}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function pickPool(){const P=POOL.filter(p=>p[0]!=='heart'||G.hp<REX_HP*.7);const tot=P.reduce((a,p)=>a+p[1],0);let r=Math.random()*tot;for(const p of P){if((r-=p[1])<=0)return p[0];}return P[0][0];}
@@ -293,7 +294,7 @@ function step(dt){const g=G;if(!g)return;g.t+=dt;
    d.y=d.base+Math.sin(d.ph*.9)*28;
    // 龍吐子彈：後面出場的龍吐比較快、一次吐比較多顆
    if(sp>0&&!d.enter){d.fireT-=dt*sp;if(d.fireT<=0){const n=d.i>=7?3:d.i>=4?2:1;const fx=d.x+Math.sign(d.vx)*d.w*.35,fy=d.y+8;const a0=Math.atan2(FLOOR-30-fy,g.rx-fx);const v=140+d.i*12;
-     for(let j=0;j<n;j++){const a=a0+(j-(n-1)/2)*.28;const dk=dKind(d.i);g.bul.push({x:fx,y:fy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:dk?10:9,c:dk?DSP[dk].c:(ELC[d.el]||'#fff'),dk,el:dk?null:d.el,t:0,tr:[],seed:Math.random()*6});}d.fireT=Math.max(1.1,2.8-d.i*.18)+Math.random()*.6;}}}}
+     for(let j=0;j<n;j++){const a=a0+(j-(n-1)/2)*.28;const dk=dKind(d.i);g.bul.push({x:fx,y:fy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:dk?10:9,c:dk?DSP[dk].c:(ELC[d.el]||'#fff'),dk,el:dk?null:d.el,t:0,tr:[],seed:Math.random()*6});}d.fireT=(Math.max(1.1,2.8-d.i*.18)+Math.random()*.6)*FR;}}}}
  // 痰飛出去
  for(const s of g.shots){s.t+=dt;const T=SP[s.k];s.tr.unshift({x:s.x,y:s.y});if(s.tr.length>7)s.tr.pop();if(Math.random()<dt*5&&g.drips.length<80)g.drips.push({x:s.x,y:s.y+s.r*.8,vx:s.vx*.15,vy:20,c:colOf(s,s.t),r:Math.max(1.8,s.r*.3),land:false});if(T.home&&g.d&&!g.d.leaving){const dx=g.d.x-s.x,dy=g.d.y-s.y,l=Math.hypot(dx,dy)||1,v=Math.hypot(s.vx,s.vy);s.vx+=(dx/l*v-s.vx)*Math.min(1,dt*3);s.vy+=(dy/l*v-s.vy)*Math.min(1,dt*3);}
   s.vy+=60*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.y<-30||s.x<-30||s.x>VW+30||s.y>VH+30)s.dead=true;
@@ -359,7 +360,7 @@ function drawDragon(d,t){const k='s05_'+d.k;cx.save();cx.translate(d.x,d.y);let 
  if(d.gumT>0){const r=d.w*.55;const gr=cx.createRadialGradient(d.x-r*.3,d.y-r*.3,4,d.x,d.y,r);gr.addColorStop(0,'rgba(255,200,230,.35)');gr.addColorStop(1,'rgba(255,120,190,.55)');cx.fillStyle=gr;cx.beginPath();cx.arc(d.x,d.y,r,0,6.28);cx.fill();cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=3;cx.stroke();}
  if(d.stunT>0){cx.font='16px system-ui';cx.textAlign='center';for(let i=0;i<3;i++){const a=t*5+i*2.1;cx.fillText('⭐',d.x+Math.cos(a)*30,d.y-hh*.5-10+Math.sin(a)*8);}}
  // 10 顆心
- if(!d.leaving){const n=DHEARTS,sz=13,x0=d.x-(n*sz)/2,y0=d.y-hh/2-24;cx.font=sz+'px system-ui';cx.textAlign='left';cx.textBaseline='middle';for(let i=0;i<n;i++)cx.fillText(i<d.hp?'❤️':'🤍',x0+i*sz,y0);}
+ if(!d.leaving){const n=DH,sz=13,x0=d.x-(n*sz)/2,y0=d.y-hh/2-24;cx.font=sz+'px system-ui';cx.textAlign='left';cx.textBaseline='middle';for(let i=0;i<n;i++)cx.fillText(i<d.hp?'❤️':'🤍',x0+i*sz,y0);}
  else if(d.say){cx.font='bold 15px system-ui';cx.textAlign='center';const w=cx.measureText(d.say).width+16;cx.fillStyle='rgba(255,255,255,.9)';cx.fillRect(d.x-w/2,d.y-hh/2-38,w,24);cx.fillStyle='#173a66';cx.textBaseline='middle';cx.fillText(d.say,d.x,d.y-hh/2-26);}}
 function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03183a';cx.fillRect(0,0,W,H);{const sh=G&&G.shake>0?G.shake*18:0,sx=sh?(Math.random()-.5)*sh:0,sy=sh?(Math.random()-.5)*sh:0;cx.setTransform(DPR*K,0,0,DPR*K,DPR*(OX+sx*K),DPR*(OY+sy*K));}
  const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#1a6cb8');gr.addColorStop(1,'#083463');cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
@@ -419,6 +420,8 @@ if(MISSION){$('tohome').textContent='回孵龍站';$('again').hidden=true;}
 $('mdesc').textContent='Rex 準備好了，龍們也來了！';
 let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;if(G)step(dt);render();}
 requestAnimationFrame(frame);
+// v24：孵龍站按 ✕ 時先結算這一場（撿到的帶回家），再回家
+addEventListener('message',ev=>{const d=ev.data;if(!MISSION||!d||d.src!=='rexhatch'||d.type!=='quit')return;if(G&&(G.state==='play'||G.state==='lose'))endEarly();tellHome({type:'exit'});});
 window.__spitTest={render,get G(){return G;},start,step,spitAt,SP,ORDER,VW,VH,FLOOR,get K(){return K;},get OX(){return OX;},get OY(){return OY;},get stuck(){return stuck;},get pearls(){return runPearls;},dropItem,getItem,keys};
 })();
 
@@ -509,6 +512,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

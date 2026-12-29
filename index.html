@@ -155,6 +155,21 @@ button.chip{background:rgba(20,70,130,.85)}
  .el{min-height:52px}.inc{min-height:74px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* v24 注意力主權規範：遊戲時間、任務難度、我想試試看 */
+#ptlock{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 30%,#0e5aa6,#03163a 75%);display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+#ptlock[hidden]{display:none}
+#ptlock .card{max-height:100%}
+.ptrow,.dsel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:6px 0}
+.ptrow button,.dsel button{min-height:48px;min-width:84px;padding:4px 12px;border-radius:14px;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.25);font-weight:900;font-size:18px}
+.ptrow button.on,.dsel button.on{background:var(--gold);color:#2a1a00;border-color:#fff}
+.dsel span{font-weight:800}
+.ideas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ideas span{background:rgba(255,255,255,.1);border-radius:12px;padding:6px 10px;font-weight:800}
+#ptwarn{position:fixed;left:50%;top:max(54px,calc(env(safe-area-inset-top) + 50px));transform:translate(-50%,-30px);opacity:0;transition:.4s;z-index:61;background:var(--gold);color:#2a1a00;font-weight:900;padding:10px 18px;border-radius:16px;pointer-events:none;font-size:19px;text-align:center;max-width:92vw}
+#ptwarn.on{opacity:1;transform:translate(-50%,0)}
+.gl{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;background:rgba(255,210,63,.14);border:2px solid rgba(255,210,63,.45);border-radius:14px;padding:6px;margin:6px 0;font-weight:800}
+.gl .chip{min-height:40px}
+.gopts{text-align:left}.gopts h3{margin:10px 4px 4px;font-size:16px;opacity:.85}
+.gopt{display:inline-block;margin:3px;min-height:44px;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.1);border:2px solid var(--line);font-weight:800;font-size:15px}
 </style>
 </head>
 <body>
@@ -167,11 +182,14 @@ button.chip{background:rgba(20,70,130,.85)}
    <span id="sp"></span>
    <button class="chip" id="codexb" aria-label="圖鑑">📖 <b id="nfound">0</b><small>/9</small></button>
    <button class="chip" id="racb" aria-label="任務">🏁</button>
-   <button class="chip" id="labb" aria-label="等蛋時玩">🧪</button>
+   <button class="chip" id="labb" aria-label="小實驗室">🧪</button>
    <button class="chip" id="discb" aria-label="探索實驗室">🔬</button>
+   <button class="chip" id="shipb" aria-label="星艦工廠">🚀</button>
    <button class="chip" id="geneb" aria-label="巨龍基因實驗室">🧬</button>
    <button class="chip" id="stb" aria-label="研究站">🏠 <b id="stn">0</b><small>/5</small></button>
    <button class="chip" id="shopb" aria-label="裝飾">🪸</button>
+   <button class="chip" id="goalb" aria-label="我想試試看">🎯</button>
+   <button class="chip" id="ptb" aria-label="遊戲時間">⏰ <b id="ptm"></b></button>
    <button class="chip" id="sndb" aria-label="聲音">🔊</button>
   </div>
   <div id="toast"></div>
@@ -424,8 +442,8 @@ function tick(c,dt,out){c.t+=dt;c.boost=Math.max(0,c.boost-dt);c.gT+=dt;c.iT+=dt
     const p=.22+(near(c,x,y,'n',3)?.2:0)+(happyAt(c,x,y)>=80?.1:0);if(rnd()<p){c.lv[i]++;room-=add;if(c.lv[i]===1)out.push({t:'move',x,y});}}}
   stats(c);for(const m of MS)if(c.pop>=m.pop&&!c.ms[m.k]){c.ms[m.k]=1;out.push({t:'ms',k:m.k,m:m.m});}}
  while(c.iT>=10){c.iT-=10;const s=stats(c);const n=Math.round(1+c.pop*.1+s.farms*.5);c.shells=Math.min(99999,c.shells+n);out.push({t:'pay',n});}
- // 小事件：暖流、迷路的小魚群。點一下就解決，沒點也只是自己離開
- if(c.ev){c.ev.left-=dt;if(c.ev.left<=0){out.push({t:'evgone',k:c.ev.k});c.ev=null;c.evT=50+rnd()*40;}}
+ // 小事件：暖流、迷路的小魚群。點一下就解決；v24（不製造錯失焦慮）：不會自己離開，等孩子有空再點
+ if(c.ev){/* 等著 */}
  else{c.evT-=dt;if(c.evT<=0){const hs=[],rs=[];for(let i=0;i<c.g.length;i++){if(c.g[i]==='h'&&c.lv[i]>0)hs.push(i);if(c.g[i]==='r')rs.push(i);}
   const warm=hs.length&&(rnd()<.5||!rs.length),pool=warm?hs:rs;if(pool.length){const i=pool[Math.floor(rnd()*pool.length)];c.ev={k:warm?'warm':'fish',x:i%COLS,y:Math.floor(i/COLS),left:25};out.push({t:'ev',k:c.ev.k});}else c.evT=30;}}
  return out;}
@@ -500,7 +518,7 @@ const D={
 const KINDS=Object.keys(D);
 const RARE={sixteen_fin:1,hydra:1,cosmic_king:1}; // 圖鑑裡配方全藏起來
 // 比賽難度：拿到 2 次金牌後變普通
-const raceDiff=S=>S.race&&S.race.gold>=2?1:0;
+const raceDiff=S=>Math.max(0,Math.min(2,S.mdiff|0)); // v24：照孩子自己選的難度，不再拿金牌後自動變難
 const STAGE=['寶寶','小龍','大龍'];
 const FEED_PER_STAGE=4, FEED_CD=5;
 const KRILL_MAX=8, KRILL_REGEN=8;
@@ -654,7 +672,7 @@ const RECIPE={};for(const k of KINDS)RECIPE[key(D[k].r[0],D[k].r[1])]=k;
 function newGame(seed){
  const S={v:1,seed:seed||((Date.now()%1e9)|0),t:0,pearls:0,krill:6,krillT:0,
   el:{water:3,light:2,dark:2,rock:2,metal:2,star:0},elT:{water:0,light:0,dark:0,rock:0,metal:0,star:0},
-  mix:[null,null],inc:[null,null],incN:2,dragons:[],found:{},bubbles:[],deco:[],lamboCd:0,lambo:{x:.5,y:.35,tx:.6,ty:.3},station:0,party:false,allStars:false,race:{runs:0,gold:0,silver:0,bronze:0,best:0},league:{won:0,runs:0},rts:{won:0,runs:0},sea:{found:{},dives:0},shoot:{won:0,runs:0},bub:{won:0,runs:0,best:0},brawl:{won:0,runs:0},snake:{runs:0,best:0},eggs:{runs:0,best:0},spit:{runs:0,won:0,best:0},lab:{done:{}},disc:{found:{},parts:{},plays:0},journal:{e:[]},doodles:[],genes:[],eco:{},town:null,farm:{plots:[null,null,null,null,null,null],bag:{kelp:0,coral:0,grape:0,shell:0}},city:null,cityT:0,
+  mix:[null,null],inc:[null,null],incN:2,dragons:[],found:{},bubbles:[],deco:[],lamboCd:0,lambo:{x:.5,y:.35,tx:.6,ty:.3},station:0,party:false,allStars:false,race:{runs:0,gold:0,silver:0,bronze:0,best:0},league:{won:0,runs:0},rts:{won:0,runs:0},sea:{found:{},dives:0},shoot:{won:0,runs:0},bub:{won:0,runs:0,best:0},brawl:{won:0,runs:0},snake:{runs:0,best:0},eggs:{runs:0,best:0},spit:{runs:0,won:0,best:0},lab:{done:{}},disc:{found:{},parts:{},plays:0},journal:{e:[]},doodles:[],genes:[],eco:{},town:null,farm:{plots:[null,null,null,null,null,null],bag:{kelp:0,coral:0,grape:0,shell:0}},city:null,cityT:0,mdiff:0,goals:[],home:{},pt:{on:true,min:15,rest:30,end:0,lock:0},
   nextId:1,stats:{mix:0,hatch:0,feed:0,pop:0,taps:0},won:false,ev:[]};
  S._r=rng(S.seed);return S;}
 function R(S){if(!S._r)S._r=rng((S.seed+Math.floor(S.t*1000))|0);return S._r();}
@@ -724,7 +742,8 @@ const TAG_OF={'長長海龍':['water'],'機械龍':['metal','elec'],'東方龍':
  '扇子尾':['water'],'火焰尾':['heat'],'星星尾':['light'],'機械尾':['metal'],'鑽石尾':['light'],
  '鑽石鱗':['light'],'黃金鱗':['metal'],'黑曜石鱗':['heat'],'冰晶鱗':['cold'],'合金鱗':['metal'],'星雲鱗':['glow'],
  '泡泡噴射':['water'],'彩光閃閃':['glow'],'齒輪飛彈':['metal'],
- '結晶角':['light'],'稜鏡眼':['light'],'雷電翼':['elec'],'巨型翅膀':['air'],'海藻翼':['water','glow'],'ABC 字母翼':['air'],'深海尾':['water'],'生物發光鱗':['glow']};
+ '結晶角':['light'],'稜鏡眼':['light'],'雷電翼':['elec'],'巨型翅膀':['air'],'海藻翼':['water','glow'],'ABC 字母翼':['air'],'深海尾':['water'],'生物發光鱗':['glow'],
+ '天線角':['elec'],'太陽能板翼':['elec','light'],'火箭推進尾':['heat','air'],'隔熱瓦甲':['heat','metal']};
 function geneTags(g){const o=[];if(!g||!g.parts)return o;const add=n=>{for(const t of TAG_OF[n]||[])if(!o.includes(t))o.push(t);};for(const k of GENE_PARTS){const p=GENE[k][g.parts[k]|0];if(p)add(p.n);}const a=GENE.ab[g.ability|0];if(a)add(a.n);return o;}
 // 實驗室適性：任何龍都能進去自由實驗；有相關屬性的龍有特別的操作
 const DISC_PERK={flight:{air:'🪽 拍翅膀加速'},icefire:{heat:'🔥 自己噴火（加熱快 2 倍）',cold:'❄️ 自己吹冰（降溫快 2 倍）'},magnet:{magnet:'🧲 磁力角（磁力範圍更大）',elec:'⚡ 電磁開關（按一下打開、關掉磁力）'},
@@ -737,7 +756,7 @@ const DISC_COMBO=[{k:'icefire_combo',tags:['cold','heat'],n:'冰火同體',sci:'
  {k:'eco_combo',tags:['light','glow'],n:'生態實驗',sci:'光合作用',game:'eco'},{k:'elec_combo',tags:['metal','elec'],n:'導電實驗',sci:'導體與絕緣體',game:'elec'},
  {k:'dive',tags:['water','air'],n:'潛水裝置',sci:'浮力',game:null},{k:'balloon',tags:['heat','air'],n:'熱氣球實驗',sci:'熱膨脹',game:null}];
 function discOf(S){if(!S.disc||typeof S.disc!=='object')S.disc={};const D=S.disc;for(const k of ['found','parts'])if(!D[k]||typeof D[k]!=='object')D[k]={};D.plays=Math.max(0,D.plays|0);return D;}
-function discLockName(k){return DISC_GAME[k]?'🔬「'+DISC_GAME[k].n+'」':DISC_GROUP[k]?'🔬'+DISC_GROUP[k].n+'實驗（'+DISC_GROUP[k].games.map(g=>DISC_GAME[g].n).join('、')+'）':DISC_MERGED[k]?DISC_MERGED[k].n:k;}
+function discLockName(k){if(/^ship_/.test(k)&&G.HATCH&&G.HATCH.SHIP_DEST){const d=G.HATCH.SHIP_DEST.find(x=>'ship_'+x.k===k);if(d)return '🚀 星艦工廠：飛到'+d.n;}return DISC_GAME[k]?'🔬「'+DISC_GAME[k].n+'」':DISC_GROUP[k]?'🔬'+DISC_GROUP[k].n+'實驗（'+DISC_GROUP[k].games.map(g=>DISC_GAME[g].n).join('、')+'）':DISC_MERGED[k]?DISC_MERGED[k].n:k;}
 function discPart(S,k){if(typeof window!=='undefined'&&window.__ALLPARTS)return true;if(!S)return false;
  if(k==='buoy')return !!(S.lab&&S.lab.done&&['buo4','buo5','buo6'].every(x=>S.lab.done[x]));
  if(k==='sea')return !!(S.sea&&S.sea.found&&SEA.length&&SEA.every(c=>S.sea.found[c.id]));
@@ -778,11 +797,11 @@ function useCrop(S,k,how){const f=S.farm,B=BAG[k];if(!f||!B)return '沒有這個
 // ---------- v17 巨龍基因實驗室 V1.0：第 2 版龍資料（部位、三種顏色、超大數量用 BigInt、個性） ----------
 const GENE={
  body:[{n:'長長海龍',el:null},{n:'圓圓胖龍',el:'rock',c:1},{n:'機械龍',el:'metal',c:2},{n:'東方龍',el:'water',c:1},{n:'西方龍',el:'rock',c:1},{n:'鑽石龍',el:'light',c:2},{n:'宇宙龍',el:'dark',c:2}],
- horn:[{n:'沒有角',el:null},{n:'一對小角',el:'rock',c:1},{n:'鹿角',el:'water',c:1},{n:'獨角',el:'light',c:1},{n:'皇冠角',el:'light',c:2},{n:'螺旋角',el:'water',c:1},{n:'閃電角',el:'light',c:1},{n:'冰晶角',el:'water',c:2},{n:'機械角',el:'metal',c:1},{n:'冰火角',el:'water',c:2,lock:'icefire'},{n:'磁力角',el:'metal',c:2,lock:'magnet'},{n:'結晶角',el:'light',c:1,lock:'crystal'}],
+ horn:[{n:'沒有角',el:null},{n:'一對小角',el:'rock',c:1},{n:'鹿角',el:'water',c:1},{n:'獨角',el:'light',c:1},{n:'皇冠角',el:'light',c:2},{n:'螺旋角',el:'water',c:1},{n:'閃電角',el:'light',c:1},{n:'冰晶角',el:'water',c:2},{n:'機械角',el:'metal',c:1},{n:'冰火角',el:'water',c:2,lock:'icefire'},{n:'磁力角',el:'metal',c:2,lock:'magnet'},{n:'結晶角',el:'light',c:1,lock:'crystal'},{n:'天線角',el:'metal',c:1,lock:'ship_moon'}],
  eye:[{n:'圓圓眼',el:null},{n:'大眼睛',el:'water',c:1},{n:'瞇瞇眼',el:null},{n:'彩虹眼',el:'light',c:1},{n:'宇宙眼',el:'dark',c:1},{n:'鑽石眼',el:'light',c:2},{n:'機械眼',el:'metal',c:1},{n:'稜鏡眼',el:'light',c:1,lock:'shadow'}],
- wing:[{n:'沒有翅膀',el:null},{n:'小鰭',el:'water',c:1},{n:'大翅膀',el:'rock',c:1},{n:'光翼',el:'light',c:2},{n:'蝙蝠翼',el:'dark',c:2},{n:'羽毛翼',el:'light',c:1},{n:'蝴蝶翼',el:'water',c:1},{n:'宇宙翼',el:'dark',c:2},{n:'雷電翼',el:'light',c:2,lock:'elec'},{n:'巨型翅膀',el:'rock',c:2,lock:'flight'},{n:'海藻翼',el:'water',c:1,lock:'eco'},{n:'ABC 字母翼',el:'light',c:1,lock:'eng'}],
- tail:[{n:'尖尖尾',el:null},{n:'扇子尾',el:'water',c:1},{n:'火焰尾',el:'rock',c:1},{n:'星星尾',el:'light',c:2},{n:'機械尾',el:'metal',c:1},{n:'鑽石尾',el:'light',c:2},{n:'深海尾',el:'water',c:1,lock:'buoy'},{n:'數字星尾',el:'light',c:1,lock:'math'}],
- armor:[{n:'沒有裝甲',el:null},{n:'鑽石鱗',el:'light',c:2},{n:'黃金鱗',el:'light',c:1},{n:'黑曜石鱗',el:'dark',c:1},{n:'冰晶鱗',el:'water',c:1},{n:'合金鱗',el:'metal',c:2},{n:'星雲鱗',el:'dark',c:2},{n:'化石骨甲',el:'rock',c:1,lock:'fossil'},{n:'生物發光鱗',el:'dark',c:1,lock:'sea'}],
+ wing:[{n:'沒有翅膀',el:null},{n:'小鰭',el:'water',c:1},{n:'大翅膀',el:'rock',c:1},{n:'光翼',el:'light',c:2},{n:'蝙蝠翼',el:'dark',c:2},{n:'羽毛翼',el:'light',c:1},{n:'蝴蝶翼',el:'water',c:1},{n:'宇宙翼',el:'dark',c:2},{n:'雷電翼',el:'light',c:2,lock:'elec'},{n:'巨型翅膀',el:'rock',c:2,lock:'flight'},{n:'海藻翼',el:'water',c:1,lock:'eco'},{n:'ABC 字母翼',el:'light',c:1,lock:'eng'},{n:'太陽能板翼',el:'light',c:2,lock:'ship_europa'}],
+ tail:[{n:'尖尖尾',el:null},{n:'扇子尾',el:'water',c:1},{n:'火焰尾',el:'rock',c:1},{n:'星星尾',el:'light',c:2},{n:'機械尾',el:'metal',c:1},{n:'鑽石尾',el:'light',c:2},{n:'深海尾',el:'water',c:1,lock:'buoy'},{n:'數字星尾',el:'light',c:1,lock:'math'},{n:'火箭推進尾',el:'metal',c:2,lock:'ship_titan'}],
+ armor:[{n:'沒有裝甲',el:null},{n:'鑽石鱗',el:'light',c:2},{n:'黃金鱗',el:'light',c:1},{n:'黑曜石鱗',el:'dark',c:1},{n:'冰晶鱗',el:'water',c:1},{n:'合金鱗',el:'metal',c:2},{n:'星雲鱗',el:'dark',c:2},{n:'化石骨甲',el:'rock',c:1,lock:'fossil'},{n:'生物發光鱗',el:'dark',c:1,lock:'sea'},{n:'隔熱瓦甲',el:'rock',c:1,lock:'ship_mars'}],
  ab:[{n:'泡泡噴射',el:'water',i:'💧'},{n:'彩光閃閃',el:'light',i:'✨'},{n:'暗影隱身',el:'dark',i:'🌑'},{n:'岩石護盾',el:'rock',i:'🪨'},{n:'齒輪飛彈',el:'metal',i:'⚙️'},{n:'星光許願',el:'star',i:'⭐'}],
  // 快速模式的配色（主色、肚子、發光）
  color:[{n:'海藍',p:['#3fb6ff','#bff4ff','#1a6fd6']},{n:'珊瑚粉',p:['#ff8fb1','#ffe0ea','#d4507a']},{n:'森林綠',p:['#4fd18b','#d8ffe8','#2a8a5a']},{n:'太陽金',p:['#ffc93f','#fff3c4','#c98a00']},{n:'暗夜紫',p:['#8a6cff','#e0d6ff','#3d2a99']},{n:'岩漿紅',p:['#ff6b4a','#ffd6c8','#b8331a']},{n:'銀白',p:['#d8e3ec','#ffffff','#7d93a8']},{n:'彩虹',p:['rainbow','#ffffff','#7d93a8']}]};
@@ -876,9 +895,11 @@ function result(S,a,b){
  const hasStar=a==='star'||b==='star';
  const pool=[];
  for(const q of KINDS){const r=D[q].r;if(q==='cosmic_king'&&!hasStar)continue;
-  if(r.includes(a)||r.includes(b)){const w=S.found[q]?1:2;for(let i=0;i<w;i++)pool.push(q);}}
+  if(r.includes(a)||r.includes(b))pool.push(q);}
  if(!pool.length)return 'little_ancient';
- return pool[Math.floor(R(S)*pool.length)];}
+ // v24：不再隨機。還沒收集到的龍優先，同樣的兩個元素（和同樣的圖鑑進度）一定出同一條龍，讓孩子可以推理
+ const fresh=pool.filter(q=>!S.found[q]),list=fresh.length?fresh:pool;let h=0;for(const c of key(a,b))h=(h*31+c.charCodeAt(0))>>>0;
+ return list[h%list.length];}
 
 function pickEl(S,e){
  if(!EL[e])return '沒有這種元素';
@@ -891,11 +912,11 @@ const freeInc=S=>{for(let i=0;i<S.incN;i++)if(!S.inc[i])return i;return -1;};
 function canMix(S){if(S.mix[0]==null||S.mix[1]==null)return '先放兩個元素';if(freeInc(S)<0)return '孵化器滿了';return '';}
 function mix(S){const w=canMix(S);if(w)return w;const i=freeInc(S),a=S.mix[0],b=S.mix[1],k=result(S,a,b);
  const need=S.stats.mix===0?10:Math.round(D[k].hatch*(stn(S)>=3?.75:1)); // 第一顆蛋特別快；泳池蓋好後快 25%
- S.inc[i]={k,a,b,left:need,need};S.mix=[null,null];S.stats.mix++;emit(S,{t:'egg',i,k,a,b});return '';}
+ S.inc[i]={k,a,b,left:need,need};S.mix=[null,null];S.stats.mix++;emit(S,{t:'egg',i,k,a,b,nomatch:!RECIPE[key(a,b)]});return '';}
+// v24（注意力主權規範 4.3）：點蛋只會讓蛋搖一搖、發光，不再加速；蛋會自己孵好，孩子可以放心離開
 function tapEgg(S,i){const g=S.inc[i];if(!g)return '';S.stats.taps++;
  if(g.left<=0)return hatch(S,i);
- if(g.tapped==null)g.tapped=0;if(g.tapped>=g.need*TAP_CAP){emit(S,{t:'wobble',i});return '';}
- g.tapped+=EGG_TAP;g.left=Math.max(0,g.left-EGG_TAP);emit(S,{t:'wobble',i});return '';}
+ emit(S,{t:'wobble',i});return '';}
 function hatch(S,i){const g=S.inc[i];if(!g||g.left>0)return '還沒好';S.inc[i]=null;S.stats.hatch++;
  const old=S.dragons.find(d=>d.k===g.k),first=!S.found[g.k];
  if(old){old.stars=Math.min(MAX_STARS,old.stars+1);S.pearls+=5;emit(S,{t:'dup',k:g.k,id:old.id,stars:old.stars,a:g.a,b:g.b});
@@ -938,7 +959,8 @@ const ROOFS=['#ff7b6b','#4fc3ff','#ffd23f','#7be07b','#b48cff','#ff9df0','#e8eef
 const PATHS={sand:{n:'沙子路',c:'#e9d6a3'},stone:{n:'石板路',c:'#b9c4cc'},coral:{n:'珊瑚磚路',c:'#f2a1a1'}};
 const TDECO={anemone:{n:'海葵花圃',i:'🌺',p:3},kelp:{n:'海草叢',i:'🌿',p:2},tree:{n:'珊瑚樹',i:'🪸',p:5},lamp:{n:'貝殼路燈',i:'🏮',p:6},bench:{n:'石頭長椅',i:'🪑',p:5},
  fountain:{n:'泡泡噴泉',i:'⛲',p:12},flag:{n:'海星旗',i:'🚩',p:4},arch:{n:'珍珠拱門',i:'🌈',p:15},jelly:{n:'水母燈',i:'🎐',p:8},fence:{n:'岩石圍籬',i:'🪨',p:2},
- slide:{n:'海龜溜滑梯',i:'🐢',p:15},mailbox:{n:'沉船信箱',i:'📮',p:6},shell:{n:'大貝殼',i:'🐚',p:3},statue:{n:'Lambo 雕像',i:'🐦',p:20}};
+ slide:{n:'海龜溜滑梯',i:'🐢',p:15},mailbox:{n:'沉船信箱',i:'📮',p:6},shell:{n:'大貝殼',i:'🐚',p:3},statue:{n:'Lambo 雕像',i:'🐦',p:20},
+ rocket:{n:'星艦模型',i:'🚀',p:0,prize:1},moonlamp:{n:'月亮燈',i:'🌕',p:0,prize:1},ringlamp:{n:'土星環燈',i:'🪐',p:0,prize:1},shipmodel:{n:'我的星艦模型',i:'🛸',p:0,prize:1}}; // v25 總裝工廠出廠章
 const tkey=(x,y)=>x+','+y;
 function townNew(){const T={v:1,houses:[],deco:[],path:{},bag:{},farm:{x:1,y:14},nid:1};
  for(let x=1;x<TOWN_W-1;x++)for(const y of [3,8,13])T.path[tkey(x,y)]='sand';
@@ -967,7 +989,7 @@ function moveThing(S,what,x,y){const T=townOf(S);if(what==='farm'){const w=canPu
  if(what.startsWith('h:')){const h=houseOf(S,what.slice(2));if(!h)return '找不到';const w=canPut(S,x,y,2,2,what);if(w)return w;h.x=x|0;h.y=y|0;return '';}
  if(what.startsWith('d:')){const d=T.deco.find(q=>'d:'+q.id===what);if(!d)return '找不到';const w=canPut(S,x,y,1,1,what);if(w)return w;d.x=x|0;d.y=y|0;return '';}return '找不到';}
 // 裝飾：買了放進倉庫，從倉庫拿出來擺；收起來會回到倉庫，不會不見
-function buyDeco(S,k){const D2=TDECO[k];if(!D2)return '沒有這個';if(S.pearls<D2.p)return '珍珠不夠（要 '+D2.p+' 顆）';S.pearls-=D2.p;const T=townOf(S);T.bag[k]=(T.bag[k]|0)+1;return '';}
+function buyDeco(S,k){const D2=TDECO[k];if(!D2)return '沒有這個';if(D2.prize)return '這個要開🚀星艦去探索才拿得到';if(S.pearls<D2.p)return '珍珠不夠（要 '+D2.p+' 顆）';S.pearls-=D2.p;const T=townOf(S);T.bag[k]=(T.bag[k]|0)+1;return '';}
 function placeDeco(S,k,x,y){const T=townOf(S);if(!TDECO[k])return '沒有這個';if(!(T.bag[k]>0))return '倉庫裡沒有，要先買';const w=canPut(S,x,y,1,1);if(w)return w;T.bag[k]--;T.deco.push({id:T.nid++,k,x:x|0,y:y|0});return '';}
 function storeDeco(S,id){const T=townOf(S),i=T.deco.findIndex(d=>d.id===id);if(i<0)return '找不到';const d=T.deco.splice(i,1)[0];T.bag[d.k]=(T.bag[d.k]|0)+1;return '';}
 // 鋪路和擦掉路（不用錢）
@@ -1007,7 +1029,9 @@ function addBubble(S,b){b.id=S.nextId++;b.age=0;b.y=Math.max(TOP,b.y);b.x=Math.m
 
 // 給小朋友看的一句提示（很短）
 function hint(S){
- for(let i=0;i<S.incN;i++)if(S.inc[i]&&S.inc[i].left<=0)return '🥚 蛋要孵出來了！點蛋';
+ for(let i=0;i<S.incN;i++)if(S.inc[i]&&S.inc[i].left<=0)return '🥚 蛋孵好了！點蛋';
+ // v24：孩子自己挑的目標優先，比遊戲排的開放順序先提醒（剛開始還沒有龍時，先教怎麼做蛋）
+ if(S.dragons.length||S.inc.some(g=>g)){const gl=goalsOf(S).find(g=>!g.done);if(gl)return '🎯 你想試試看：'+gl.t;}
  if(!canRace(S)&&!(S.race&&S.race.runs))return '🏁 可以出任務了！點上面的 🏁';
  if(!canRts(S)&&!(S.rts&&S.rts.runs))return '🏰 深海基地大作戰開放了！點上面的 🏁';
  if(!canBub(S)&&!(S.bub&&S.bub.runs))return '🫧 泡泡小龍開放了！點上面的 🏁';
@@ -1020,16 +1044,15 @@ function hint(S){
  if(!canLeague(S)&&!lg(S).runs)return '🐉 巨龍聯盟挑戰開放了！點上面的 🏁';
  if(S.bubbles.length>=3)return '🫧 點「全部收集」或一個一個點泡泡';
  const hungry=S.dragons.find(d=>d.stage<2&&d.cd<=0);if(hungry&&S.krill>0)return '🦐 點寶寶龍，餵牠吃磷蝦';
- if(S.mix[0]!=null&&S.mix[1]!=null)return freeInc(S)>=0?'👉 按「混合」做一顆蛋':'⏳ 孵化器滿了，點蛋幫牠暖暖';
- if(S.inc.some(g=>g))return S.mix[0]==null?'👇 點兩個元素，再做一顆蛋':'👇 再點一個元素';
+ if(S.mix[0]!=null&&S.mix[1]!=null)return freeInc(S)>=0?'👉 按「混合」做一顆蛋':'⏳ 孵化器滿了，蛋會自己孵好';
  if(S.mix[0]!=null)return '👇 再點一個元素';
- if(!S.dragons.length)return '👇 點兩個元素，再按「混合」';
+ if(!S.dragons.length&&!S.inc.some(g=>g))return '👇 點兩個元素，再按「混合」';
+ if(S.inc.some(g=>g&&g.left>0)||S.dragons.some(d=>d.stage<2))return REST_TIP;
  if(ELS.every(e=>!elUnlocked(S,e)||S.el[e]<1))return '🐦 元素用完了，點 Lambo 幫忙找';
  if(stn(S)<STATION.length&&S.pearls>=STATION[stn(S)].p)return '🏠 珍珠夠了！去擴建研究站';
  if(S.won&&stn(S)<STATION.length)return '🏠 收集珍珠，擴建研究站（'+stn(S)+'/'+STATION.length+'）';
  {const hl=S.town?homeless(S):[];if(hl.length&&S.pearls>=houseCost(hl[0]))return '🏘️ '+(D[hl[0]]?D[hl[0]].n:'新的龍')+'還沒有家，去小鎮幫牠蓋房子';}
- if(S.won&&!S.allStars)return '⭐ 再孵一樣的龍，讓牠多一顆星（'+starTotal(S)+'/'+ALL_STARS+'）';
- return '📖 看圖鑑，試試新的配方';}
+ return CALM_TIP;}
 
 function save(S){const o={};for(const k in S)if(k!=='ev'&&k[0]!=='_')o[k]=S[k];return JSON.stringify(o);}
 function fixInc(S){if(S._fix){hatch(S,2);S.inc.length=2;S.incN=2;delete S._fix;}}
@@ -1038,12 +1061,757 @@ function load(str){try{const o=JSON.parse(str);if(!o||o.v!==1||!Array.isArray(o.
  o.doodles=(Array.isArray(o.doodles)?o.doodles:[]).map(doodleClean).filter(Boolean).slice(-DOODLE_MAX);if(o.disc.palette)o.disc.palette=(Array.isArray(o.disc.palette)?o.disc.palette:[]).filter(c=>/^#[0-9a-f]{6}$/.test(c)).slice(-PALETTE_MAX);if(!o.eco||typeof o.eco!=='object')o.eco={};for(const k in o.eco){const e=o.eco[k];if(!e||typeof e!=='object'){delete o.eco[k];continue;}for(const q of ['v','c','g','s'])e[q]=Math.max(0,Math.min(ECO_ITEM[q].max,e[q]|0));e.food=BAG[e.food]?e.food:null;e.foodT=Math.max(0,+e.foodT||0);e.chest=Math.max(0,Math.min(ECO_CHEST,+e.chest||0));}
  if(!Array.isArray(o.genes))o.genes=[];o.genes=o.genes.filter(g=>g&&typeof g==='object').slice(0,GENE_MAX).map(g=>geneClean(g)).filter(Boolean);if(!o.farm||!Array.isArray(o.farm.plots))o.farm={plots:[null,null,null,null,null,null],bag:{kelp:0,coral:0,grape:0,shell:0}};for(const k of ['kelp','coral','grape','shell'])o.farm.bag[k]=Math.max(0,o.farm.bag[k]|0);
 // 第 3 個孵化器換成「一鍵收泡泡」：舊存檔的第 3 格蛋搬到空格，沒有空格就直接孵出來，珍珠退回
-if(o.incN>2){const g=o.inc[2];o.inc.length=2;o.incN=2;o.pearls+=50;if(g){const j=o.inc.findIndex(x=>!x);if(j>=0)o.inc[j]=g;else{o.inc.push(Object.assign(g,{left:0}));o.incN=3;o._fix=true;}}}if(o._fix)fixInc(o);townClean(o);return o;}catch(_){return null;}}
+if(o.incN>2){const g=o.inc[2];o.inc.length=2;o.incN=2;o.pearls+=50;if(g){const j=o.inc.findIndex(x=>!x);if(j>=0)o.inc[j]=g;else{o.inc.push(Object.assign(g,{left:0}));o.incN=3;o._fix=true;}}}if(o._fix)fixInc(o);townClean(o);o.mdiff=Math.max(0,Math.min(2,o.mdiff|0));goalsClean(o);if(!o.home||typeof o.home!=='object')o.home={};for(const k in o.home)if(!DISC_GAME[k])delete o.home[k];else o.home[k]=Math.max(0,o.home[k]|0);ptOf(o);if(G.HATCH&&G.HATCH.shipClean)o.ship=G.HATCH.shipClean(o.ship);else if(o.ship&&typeof o.ship!=='object')delete o.ship;return o;}catch(_){return null;}}
 
-const API={DISC_GAME,DISC_FOUND,DISC_LEVEL,DISC_DONE,discOf,discPart,discValid,discReward,DTAG,TAG_OF,geneTags,DISC_PERK,discPerks,DISC_COMBO,DISC_COMBO_P,discLockName,journalOf,journalAdd,discVisit,doodleClean,doodleSave,paletteAdd,DOODLE_MAX,DISC_GROUP,DISC_GRP,DISC_MERGED,discDone,SPIT_STEP,canSpit,spitReward,TOWN_W,TOWN_H,PLAZA,GATE,FARM_WH,HOUSE_COST,BUILD_T,ROOFS,PATHS,TDECO,townNew,townOf,residents,houseOf,homeless,occ,canPut,findSpot,houseCost,canBuild,build,setRoof,moveThing,buyDeco,placeDeco,storeDeco,setPath,townMigrate,townClean,TEMPN,LIGHTN,ECO_ITEM,ECO_CHEST,ECO_FOOD,PREF,ecoPref,ecoOf,ecoEnv,ecoComfort,ecoHas,ecoPlace,ecoFeed,ecoCollect,GENE,GENE_PARTS,GENE_COLORS,GENE_PERS,GENE_PERS_MAX,GENE_COUNTS,GENE_MAX,GENE_OUT,GENE_EL_CAP,GENE_DEF,GENE_EXAMPLE,SCALE,LEN_UNIT,geneInt,geneLen,geneFromV1,geneTotals,bigComma,bigZh,isPow2,geneCombos,geneScale,lenLog,fmtLog,geneOut,geneCost,canSummon,summon,geneRelease,geneClean,labReward,CROP,BAG,plant,cropReady,harvest,useCrop,AWAY_MAX,away,TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
+// ================= v24 注意力主權規範（REX_注意力主權規範 v1.0 第 4 節） =================
+// 提示列沒有急事時說的話：歡迎去現實世界玩，回來龍會長大（4.3 孵化等待）
+const REST_TIP='🌱 蛋在孵、龍在長大，可以去畫畫、折紙或出去玩，回來牠們會長大';
+const CALM_TIP='🌱 想玩什麼都可以，也可以先去畫畫、折紙或出去玩';
+// 任務難度：孩子自己選（簡單／普通／挑戰），獎品不因難度變多；挑戰贏了在日誌記一個小徽章
+const DIFF_N=['簡單','普通','挑戰'];
+const mdiff=S=>Math.max(0,Math.min(2,S.mdiff|0));
+function setMdiff(S,d){S.mdiff=Math.max(0,Math.min(2,d|0));return S.mdiff;}
+function diffBadge(S,what){if(mdiff(S)!==2)return null;return journalAdd(S,'badge','🏅 挑戰難度：'+String(what).slice(0,40));}
+// 我想試試看：孩子自己挑最多 3 個目標，提示列會提醒；做到了自動記進日誌（也可以自己按「做到了」）
+const GOAL_MAX=3;
+function goalsOf(S){if(!Array.isArray(S.goals))S.goals=[];return S.goals;}
+function goalOpts(S){const o=[];const D=discOf(S);
+ if(nFound(S)<KINDS.length)o.push({id:'hatch',t:'🥚 孵出一條還沒見過的龍',g:'龍'});
+ o.push({id:'gene',t:'🧬 設計一條新的龍',g:'龍'},{id:'house',t:'🏘️ 幫一條龍蓋房子',g:'龍'},{id:'draw',t:'🎨 畫一張塗鴉',g:'創作'},{id:'home',t:'🏠 在家跟大人做一個實驗',g:'創作'});
+ for(const k in DISC_GAME)if(!discDone(D,k))o.push({id:'d:'+k,t:DISC_GAME[k].i+' 完成「'+DISC_GAME[k].n+'」',g:DISC_GRP[DISC_GAME[k].grp]||'實驗'});
+ const SD=G.HATCH&&G.HATCH.SHIP_DEST;if(SD){const F=(S.ship&&S.ship.first)||{};for(const d of SD)if(!F[d.k])o.push({id:'ship:'+d.k,t:'🚀 星艦飛到'+d.n,g:'星艦'});}
+ if(G.HATCH&&G.HATCH.shipGoalOpts)for(const x of G.HATCH.shipGoalOpts(S))o.push(x); // v25 星艦製造工廠
+ return o;}
+const goalBase=(S,id)=>id==='hatch'?nFound(S):id==='house'?((S.town&&S.town.houses&&S.town.houses.length)|0):0;
+function goalAdd(S,id){const G2=goalsOf(S);if(G2.filter(g=>!g.done).length>=GOAL_MAX)return '最多 '+GOAL_MAX+' 個，先完成或拿掉一個';if(G2.some(g=>g.id===id&&!g.done))return '已經選了';
+ const op=goalOpts(S).find(x=>x.id===id);if(!op)return '這個不能選';G2.push({id,t:op.t,at:Date.now(),b:goalBase(S,id)});if(G2.length>20)G2.splice(0,G2.length-20);journalAdd(S,'goal','🎯 我想試試看：'+op.t);return '';}
+function goalDrop(S,id){const G2=goalsOf(S),i=G2.findIndex(g=>g.id===id&&!g.done);if(i<0)return false;G2.splice(i,1);return true;}
+function goalDone(S,id){const g=goalsOf(S).find(q=>q.id===id&&!q.done);if(!g)return false;g.done=Date.now();journalAdd(S,'goaldone','🎯 我做到了：'+g.t);emit(S,{t:'goaldone',goal:g.t});return true;}
+function goalMet(S,g){const after=k=>journalOf(S).e.some(e=>e.k===k&&e.at>=g.at);
+ if(/^d:/.test(g.id))return discDone(discOf(S),g.id.slice(2));
+ if(/^ship:/.test(g.id)){const r=G.HATCH&&G.HATCH.shipGoalMet?G.HATCH.shipGoalMet(S,g.id.slice(5)):null;if(r!=null)return r;return !!(S.ship&&S.ship.first&&S.ship.first[g.id.slice(5)]);}
+ if(g.id==='hatch')return nFound(S)>(g.b|0);if(g.id==='house')return ((S.town&&S.town.houses&&S.town.houses.length)|0)>(g.b|0);
+ if(g.id==='gene')return after('gene');if(g.id==='draw')return after('doodle');if(g.id==='home')return after('home');return false;}
+function goalScan(S){let n=0;for(const g of goalsOf(S).slice())if(!g.done&&goalMet(S,g)){goalDone(S,g.id);n++;}return n;}
+function goalsClean(S){S.goals=(Array.isArray(S.goals)?S.goals:[]).filter(g=>g&&typeof g==='object'&&typeof g.id==='string'&&/^(hatch|gene|house|draw|home|d:[a-z]+|ship:[a-z]+)$/.test(g.id)).slice(-20).map(g=>({id:g.id,t:String(g.t||'').replace(/[<>&"'`\\]/g,'').slice(0,40),at:+g.at||0,b:g.b|0,done:g.done?+g.done||1:0}));}
+// 在家試過了：探索實驗室的「在家試試看」卡按下去，記進日誌（不給珍珠，真實世界的經驗本身就是收穫）
+function homeTried(S,g){const G2=DISC_GAME[g];if(!G2)return false;if(!S.home||typeof S.home!=='object')S.home={};S.home[g]=(S.home[g]|0)+1;journalAdd(S,'home','🏠 在家試過了：'+G2.i+' '+G2.n);return true;}
+// 遊戲時間設定（Rex 自己設每次玩多久、休息多久）：規則在這裡，時間用裝置的時鐘
+const PT_MIN=[10,15,20,30],PT_REST=[15,30,45,60];
+function ptOf(S){if(!S.pt||typeof S.pt!=='object'||Array.isArray(S.pt))S.pt={};const p=S.pt,c=(v,L,d)=>L.includes(v|0)?v|0:d; // 就地整理（不換掉物件，別的地方拿著的才不會失效）
+ p.on=p.on!==false;p.min=c(p.min,PT_MIN,15);p.rest=c(p.rest,PT_REST,30);p.end=Math.max(0,+p.end||0);p.lock=Math.max(0,+p.lock||0);p.warned=!!p.warned;
+ for(const k in p)if(!['on','min','rest','end','lock','warned'].includes(k))delete p[k];return p;}
+// 狀態：'free'（還沒開始這一次）、'play'（玩的時間裡）、'rest'（休息中）
+function ptState(S,now){const p=ptOf(S);if(!p.on)return 'off';if(p.lock>now)return 'rest';if(p.end>now)return 'play';return 'free';}
+function ptStart(S,now,min,rest){const p=ptOf(S);if(ptState(S,now)==='rest')return '還在休息';if(PT_MIN.includes(min|0))p.min=min|0;if(PT_REST.includes(rest|0))p.rest=rest|0;p.end=now+p.min*60000;p.lock=0;p.warned=false;journalAdd(S,'time','⏰ 這次玩 '+p.min+' 分鐘，玩完休息 '+p.rest+' 分鐘');return '';}
+// 時間到：開始休息（休息時間在開始玩之前就定好了，鎖住時不能改短）
+function ptTimeUp(S,now){const p=ptOf(S);if(!p.on||p.end<=0||now<p.end||p.lock>now)return false;p.lock=p.end+p.rest*60000;p.end=0;journalAdd(S,'time','⏰ 玩了 '+p.min+' 分鐘，自己去休息了');return true;}
+// 大人確認後：馬上結束休息，或關掉／打開時間設定
+function ptAdult(S,what){const p=ptOf(S);if(what==='unlock'){p.lock=0;p.end=0;}else if(what==='off'){p.on=false;p.lock=0;p.end=0;}else if(what==='on'){p.on=true;p.end=0;p.lock=0;}return true;}
+
+const API={REST_TIP,CALM_TIP,DIFF_N,mdiff,setMdiff,diffBadge,GOAL_MAX,goalsOf,goalOpts,goalAdd,goalDrop,goalDone,goalMet,goalScan,goalsClean,homeTried,PT_MIN,PT_REST,ptOf,ptState,ptStart,ptTimeUp,ptAdult,DISC_GAME,DISC_FOUND,DISC_LEVEL,DISC_DONE,discOf,discPart,discValid,discReward,DTAG,TAG_OF,geneTags,DISC_PERK,discPerks,DISC_COMBO,DISC_COMBO_P,discLockName,journalOf,journalAdd,discVisit,doodleClean,doodleSave,paletteAdd,DOODLE_MAX,DISC_GROUP,DISC_GRP,DISC_MERGED,discDone,SPIT_STEP,canSpit,spitReward,TOWN_W,TOWN_H,PLAZA,GATE,FARM_WH,HOUSE_COST,BUILD_T,ROOFS,PATHS,TDECO,townNew,townOf,residents,houseOf,homeless,occ,canPut,findSpot,houseCost,canBuild,build,setRoof,moveThing,buyDeco,placeDeco,storeDeco,setPath,townMigrate,townClean,TEMPN,LIGHTN,ECO_ITEM,ECO_CHEST,ECO_FOOD,PREF,ecoPref,ecoOf,ecoEnv,ecoComfort,ecoHas,ecoPlace,ecoFeed,ecoCollect,GENE,GENE_PARTS,GENE_COLORS,GENE_PERS,GENE_PERS_MAX,GENE_COUNTS,GENE_MAX,GENE_OUT,GENE_EL_CAP,GENE_DEF,GENE_EXAMPLE,SCALE,LEN_UNIT,geneInt,geneLen,geneFromV1,geneTotals,bigComma,bigZh,isPow2,geneCombos,geneScale,lenLog,fmtLog,geneOut,geneCost,canSummon,summon,geneRelease,geneClean,labReward,CROP,BAG,plant,cropReady,harvest,useCrop,AWAY_MAX,away,TRADE_IN,TRADE_OUT,TRADE_ELS,canTrade,trade,canCity,cityApply,cityPerMin,canSnake,snakeReward,canEggs,eggReward,canBrawl,brawlFoe,brawlReward,bigs,canShoot,canBub,shootReward,bubReward,popAll,SEA,canRts,rtsOwn,rtsReward,canSea,seaReward,LEAGUE,LEAGUE_HERO,LEAGUE_STEP,leagueHeroes,canLeague,leagueAlly,leagueReward,RARE,raceDiff,setTop,topY,canRace,raceReward,RACE_STEP,EL,ELS,EL_MAX,EL_REGEN,KRILL_REGEN,FEED_CD,D,KINDS,STAGE,DECO,DECO_MAX,INC_COST,STAR_AT,KRILL_MAX,FEED_PER_STAGE,EL_HARD,MAX_STARS,BUBBLE_MAX,
  STATION,ALL_STARS,stn,krillMax,elRegen,starTotal,canBuild,build,newGame,tick,result,pickEl,unslot,canMix,mix,tapEgg,hatch,canFeed,feed,pop,tapLambo,canBuyInc,buyInc,canBuyDeco,buyDeco,moveDeco,
  nFound,starOn,elUnlocked,freeInc,dragon,hint,save,load,recipeKey:key,RECIPE,pearlEvery};
 G.HATCH=API;if(typeof module!=='undefined')module.exports=API;
+})(typeof window!=='undefined'?window:globalThis);
+/* v25 🚀 星艦製造工廠：資料表（擴充用：加新零件、新中心、新任務、新科技樹節點，只要在這裡加一筆，不用改 rules.js / ui.js 的核心程式）
+   規格：../../../starship-factory/星艦製造工廠_開發規格_v1.md
+   標記 tier：'r' 🟢 現實科學（現在真的在用）／'e' 🟡 實驗性科技／'f' 🟣 科幻設定（想像的）。
+   數字是遊戲數字（平衡用），排名方向照真的科學；fact 寫真的科學（約略值）。
+   每一筆零件共用的欄位：k 代號、n 名字、i 圖示、tier、w 重（噸）、heat 發熱、pw 用電、gen 供電、cool 散熱、t 說明（會念）、fact 真的小知識、lock 解鎖條件（見 SF_LOCK）。
+   lock 寫法：'start' 一開始就有；{trip:'mars'} 星艦飛到過；{fly:'moon'} 試飛任務做過；{asm:4} 總裝工廠過了第幾關；{disc:'flight'} 🔬 某個實驗全部完成；
+            {tag:'air'} 有一條自己設計、帶這個屬性的龍；{all:[...]} 全部都要；{any:[...]} 其中一個；{tech:'r+e'} 全部 🟢🟡 都開了。
+   第二批的 02 材料、03 引擎、05 風洞、07 故障偵探做好後，把對應零件的 lock 換成那些實驗的發現就好。 */
+(function(G){
+'use strict';
+const TIER={r:{i:'🟢',n:'現實科學',say:'這是真的，現在就有人在用。'},e:{i:'🟡',n:'實驗性科技',say:'這是真的在做實驗的科技，還沒有普遍使用。'},f:{i:'🟣',n:'科幻設定',say:'這是想像的科幻設定。'}};
+// ---------- 新船身（舊的 5 艘在 rules.js 的 SHIP_HULL，圖在 ../../starship-evolution/assets） ----------
+const SF_HULL_MORE=[
+ {k:'s1',n:'第一季原探險飛船',img:'ship_s1_explorer',w:24,seats:3,t:'Rex 第一季的探險飛船，坐得下 Rex、Lambo 和 1 條龍。'},
+ {k:'mini',n:'小型 Rex 號',img:'ship_mini_rex',w:14,seats:2,t:'最小最輕的船，只坐得下 Rex 和 Lambo。'},
+ {k:'explorer',n:'探索號',img:'ship_explorer',w:30,seats:4,sp:'scope',t:'內建太空望遠鏡，坐得下 Rex、Lambo 和 2 條龍。'},
+ {k:'rescue',n:'救援號',img:'ship_rescue',w:38,seats:5,sp:'dock',t:'內建對接口，救援任務最好用。坐 5 位。'},
+ {k:'engineer',n:'工程號',img:'ship_engineer',w:34,seats:4,sp:'arm',t:'內建機械手臂，可以抓東西。坐 4 位。'},
+ {k:'research',n:'研究號',img:'ship_research',w:32,seats:4,sp:'scope',t:'內建太空望遠鏡，坐 4 位。'}];
+// ---------- 新引擎（舊的 3 種在 rules.js 的 SHIP_FUEL：固體、甲烷、氫氧） ----------
+// thr 每具推力、cell 每箱燃料格、ew 每具重、boost:true 要助推器才飛得起來、sun:true 太陽帆（不用燃料、只能去陽光夠的地方、天數 ×2）、rad:true 要輻射防護、one:true 只能裝 1 具
+const SF_ENG_MORE={
+ ion:{k:'ion',n:'離子引擎',i:'🔵',tier:'r',thr:0,cell:24,ew:2,heat:1,pw:3,boost:true,lock:{trip:'mars'},t:'推力小到推不動一張紙，可是很省燃料，一箱 24 格。要助推器送上太空。',
+  fact:'離子引擎用電把氣體變成帶電的離子，再用電場把離子噴出去。推力很小，可是可以一直推好幾年。黎明號就是用離子引擎飛到小行星帶的。'},
+ sail:{k:'sail',n:'太陽帆',i:'⛵',tier:'r',thr:0,cell:0,ew:3,heat:0,pw:0,boost:true,sun:true,one:true,lock:{trip:'moon'},t:'不用燃料！陽光推著很薄很大的帆。只能去陽光夠的月球、火星，而且要飛 2 倍久。',
+  fact:'光照到東西會輕輕推它一下。2010 年，日本的伊卡洛斯號在太空打開一面很薄的帆，真的被陽光推著飛。離太陽越遠，陽光越弱，推力也越小。'},
+ ntr:{k:'ntr',n:'核熱火箭',i:'☢️',tier:'e',thr:30,cell:10,ew:8,heat:4,pw:0,rad:true,lock:{trip:'europa'},t:'推力大、一箱 10 格，可是很熱、很重，還要輻射防護。',
+  fact:'核熱火箭用核反應爐把氫加熱再噴出去。1960 年代美國在地面測試過很多次，可是還沒有真的飛上太空。'},
+ plasma:{k:'plasma',n:'電漿引擎',i:'🟣',tier:'e',thr:1,cell:16,ew:5,heat:2,pw:5,boost:true,lock:{trip:'europa'},t:'推力很小、很耗電，一箱 16 格。要助推器送上太空。',
+  fact:'電漿引擎用電波把氣體加熱成很燙的電漿，再用磁場噴出去。現在還在地面測試。'},
+ fusion:{k:'fusion',n:'融合引擎',i:'🌟',tier:'f',thr:60,cell:20,ew:10,heat:5,pw:0,gen:4,lock:{trip:'titan'},t:'科幻的引擎：推力最大，還會發電，可是很熱。',
+  fact:'太陽發光是因為核融合：很小的原子撞在一起變成大一點的原子，放出很多能量。人類還在研究怎麼在地球上做出穩定的核融合，做成火箭引擎還是科幻。'}};
+// ---------- 9 類模組（第一個是舊存檔的預設，不加重量、不改數字） ----------
+const SF_PART={
+ cockpit:[
+  {k:'std',n:'標準座艙',i:'🪟',tier:'r',w:0,view:3,prot:2,pw:0,lock:'start',t:'一般的座艙。'},
+  {k:'bubble',n:'泡泡全景艙',i:'🫧',tier:'r',w:2,view:5,prot:1,pw:0,lock:'start',t:'藍寶石玻璃的大泡泡，看得最清楚，降落比較好控制。',fact:'藍寶石玻璃很硬、很耐熱，大約 2,040 度才會熔化，手錶玻璃也常用它。'},
+  {k:'duo',n:'雙人並排艙',i:'👫',tier:'r',w:2,view:4,prot:2,pw:0,lock:'start',t:'Rex 和 Lambo 坐在一起。'},
+  {k:'armored',n:'裝甲小窗艙',i:'🛡️',tier:'r',w:4,view:2,prot:4,pw:1,lock:'start',t:'窗戶很小、很安全，用鏡頭看外面。',fact:'很多太空船的窗戶都很小，因為大窗戶比較容易被小石頭打裂，所以太空人也常用鏡頭和螢幕看外面。'},
+  {k:'bridge',n:'指揮艦橋',i:'🧭',tier:'r',w:6,view:4,prot:3,pw:1,seats:1,lock:'start',t:'大大的指揮室，多 1 個座位。'},
+  {k:'escape',n:'逃生艙',i:'🪂',tier:'r',w:3,view:3,prot:3,pw:0,lock:'start',t:'出事的時候，座艙可以整個分離、回到地球。',fact:'載人火箭頂端常有逃生系統，發射時如果出問題，可以把太空人的座艙拉離火箭、用降落傘降落。'}],
+ wing:[
+  {k:'none',n:'無翼',i:'⭕',tier:'r',w:0,lift:0,lock:'start',t:'不裝翅膀。在太空裡本來就用不到。'},
+  {k:'delta',n:'三角翼',i:'🔺',tier:'r',w:3,lift:2,lock:'start',t:'三角形的翅膀，很適合飛很快。',fact:'協和號超音速客機和太空梭都用三角翼。'},
+  {k:'swept',n:'後掠翼',i:'✈️',tier:'r',w:3,lift:2,lock:'start',t:'往後斜的翅膀，噴射客機常用。'},
+  {k:'straight',n:'大直翼',i:'➖',tier:'r',w:4,lift:3,lock:'start',t:'又長又直的翅膀，飛得慢也有很大的升力。',fact:'滑翔機的翅膀又長又直，沒有引擎也能在天上滑很久。'},
+  {k:'variable',n:'可變後掠翼',i:'🦅',tier:'r',w:5,lift:3,lock:{disc:'flight'},t:'翅膀可以張開、也可以收起來。',fact:'F-14 戰鬥機的翅膀可以前後擺：飛慢時張開、飛快時收起來。'},
+  {k:'canard',n:'鴨翼',i:'🦆',tier:'r',w:2,lift:1,man:5,lock:'start',t:'放在前面的小翅膀，幫忙轉方向。'},
+  {k:'grid',n:'格柵翼',i:'#️⃣',tier:'r',w:1,lift:0,man:5,lock:{disc:'flight'},t:'像鬆餅一樣的格子翅膀，用來控制方向。',fact:'獵鷹 9 號火箭回收時，頂端會打開 4 片格柵翼，讓火箭朝著降落的地方飛。'},
+  {k:'solar',n:'太陽能板翼',i:'🔆',tier:'r',w:3,lift:0,solar:6,lock:{trip:'europa'},t:'長得像翅膀的太陽能板：在太空裡可以發電，離太陽越遠發得越少。',fact:'國際太空站的大翅膀就是太陽能板。朱諾號在木星附近也是用太陽能，所以板子做得超大。'},
+  {k:'radwing',n:'散熱板翼',i:'⬜',tier:'r',w:2,lift:0,cool:8,lock:{fly:'orbit'},t:'長得像翅膀的散熱板：把船裡的熱散到太空。',fact:'國際太空站上白色的大板子是散熱板。太空裡沒有空氣，熱只能變成看不見的紅外線散出去。'},
+  {k:'dragon',n:'龍翼仿生',i:'🐉',tier:'f',w:3,lift:3,man:5,lock:{tag:'air'},t:'學龍的翅膀做的仿生翼，還可以拍動（想像的）。',fact:'仿生是真的：人類看鳥的翅膀尖，做出了飛機翼尖往上翹的小翼，讓飛機更省油。'}],
+ core:[
+  {k:'std',n:'標準電源',i:'🔋',tier:'r',w:0,gen:4,heat:1,lock:'start',t:'電池加小小的太陽能板。'},
+  {k:'fuelcell',n:'燃料電池',i:'💧',tier:'r',w:2,gen:8,heat:1,lock:{trip:'mars'},t:'氫和氧一起發電，還會做出可以喝的水。',fact:'阿波羅號的太空船就是用燃料電池發電，做出來的水給太空人喝。'},
+  {k:'rtg',n:'核電池',i:'⚛️',tier:'r',w:3,gen:6,heat:3,lock:{trip:'europa'},t:'離太陽多遠都能發電，可是會發熱。',fact:'好奇號、毅力號火星車和航海家號都用核電池：放射性物質慢慢變熱，熱再變成電，可以用好幾十年。'},
+  {k:'fission',n:'小型核分裂爐',i:'🏭',tier:'e',w:6,gen:20,heat:6,rad:true,lock:{trip:'europa'},t:'電很多，可是很熱、很重，要輻射防護。',fact:'2018 年，美國在地面測試過一台小小的太空用核分裂爐。'},
+  {k:'crystal',n:'龍晶核心',i:'💎',tier:'f',w:2,gen:14,heat:2,lock:{any:[{tag:'glow'},{tag:'elec'}]},t:'學會發光、放電的龍做出的晶體電源（想像的）。',fact:'螢火蟲發光用的能量，幾乎都變成光，很少變成熱，比很多燈泡還省。'},
+  {k:'rainbow',n:'彩虹核心',i:'🌈',tier:'f',w:4,gen:30,heat:4,lock:{tech:'r+e'},t:'Starship Evolution 裡的彩虹能量核心（想像的）。'}],
+ armor:[
+  {k:'none',n:'無裝甲',i:'⭕',tier:'r',w:0,hit:0,hot:0,lock:'start',t:'不加裝甲。'},
+  {k:'al',n:'鋁合金板',i:'🥫',tier:'r',w:4,hit:2,hot:1,lock:'start',t:'很輕，可是不太耐熱。',fact:'鋁合金很輕，大部分飛機的機身都用它。鋁大約 660 度就會熔化。'},
+  {k:'ti',n:'鈦合金板',i:'🔩',tier:'r',w:6,hit:4,hot:3,lock:{disc:'material'},t:'又強又比較耐熱。',fact:'鈦合金很強、比鋼輕，大約 1,660 度才熔化，高速飛機和引擎零件常用。'},
+  {k:'steel',n:'不鏽鋼殼',i:'🛢️',tier:'r',w:10,hit:4,hot:3,lock:{disc:'material'},t:'很強，可是很重。',fact:'SpaceX 的星艦外殼就是不鏽鋼。不鏽鋼大約 1,400 度才熔化。'},
+  {k:'tile',n:'陶瓷隔熱瓦',i:'⬛',tier:'r',w:3,hit:1,hot:5,lock:{disc:'material'},t:'超耐熱、超輕，可是很脆。',fact:'太空梭下面黑色的隔熱瓦超級輕，一千兩百度以上還能保護太空梭，可是一敲就裂。'},
+  {k:'whipple',n:'惠普爾防護層',i:'🥞',tier:'r',w:5,hit:5,hot:1,lock:{disc:'material'},t:'好幾層薄板，讓小石頭先撞碎。',fact:'國際太空站外面有好幾層薄板。小石頭撞到第一層就碎掉，碎片再被後面幾層擋住，比一層厚板還好用。'},
+  {k:'scale',n:'龍鱗仿生甲',i:'🐲',tier:'f',w:4,hit:4,hot:4,lock:{tag:'heat'},t:'學龍鱗做的裝甲，又輕又強又耐熱（想像的）。',fact:'仿生是真的：日本新幹線 500 系的車頭，是學翠鳥的嘴做的，衝進隧道時比較安靜。'}],
+ cool:[
+  {k:'passive',n:'被動散熱',i:'🤍',tier:'r',w:0,cool:4,lock:'start',t:'白色的漆加隔熱毯。',fact:'白色會把陽光反射回去，隔熱毯一層一層的，讓太空船不會太熱也不會太冷。'},
+  {k:'pipe',n:'熱管',i:'🌡️',tier:'r',w:1,cool:7,lock:'start',t:'把熱很快搬到外面的管子。',fact:'筆記型電腦裡也有熱管，把晶片的熱搬到風扇那邊。'},
+  {k:'radiator',n:'散熱板',i:'▦',tier:'r',w:2,cool:10,lock:{fly:'orbit'},t:'又大又平的板子，把熱散到太空。'},
+  {k:'loop',n:'液體冷卻迴路',i:'🔄',tier:'r',w:4,cool:16,pw:1,lock:{fly:'orbit'},t:'冷卻液在管子裡跑，把熱帶到散熱板。',fact:'國際太空站用氨水在管子裡跑，把熱帶到外面的散熱板。'},
+  {k:'ice',n:'冰龍冷卻',i:'🧊',tier:'f',w:0,cool:10,needTag:'cold',lock:{tag:'cold'},t:'船上要有一條 ❄️ 的龍，牠會幫忙吹冷氣（想像的）。',fact:'北極熊的毛和黑皮膚很會保溫，科學家學它做保暖的布料。'}],
+ sp:[
+  {k:'shield',n:'輻射防護罩',i:'🛡️',tier:'r',w:8,lock:'start',t:'木星附近、核引擎、核分裂爐都要用。',fact:'太空裡有很強的輻射。科學家研究用水牆、塑膠板擋輻射，朱諾號把電腦放在鈦金屬做的箱子裡保護。'},
+  {k:'booster',n:'助推器',i:'🧨',tier:'r',w:20,thr:160,lock:{fly:'orbit'},t:'第一節火箭：起飛時多 160 推力，用完就丟掉。',fact:'大部分的火箭都是好幾節疊起來的，下面那節燒完就丟掉，剩下的船變輕，跑得更快。'},
+  {k:'chute',n:'降落傘',i:'🪂',tier:'r',w:1,lock:{fly:'moon'},t:'有空氣的地方（火星、土衛六）降落時減速。'},
+  {k:'legs',n:'著陸腳',i:'🦵',tier:'r',w:2,lock:{fly:'moon'},t:'降落的時候比較穩。'},
+  {k:'rcs',n:'姿態噴嘴',i:'💨',tier:'r',w:1,man:30,lock:{fly:'orbit'},t:'太空裡轉方向用的小噴嘴。',fact:'太空裡沒有空氣，翅膀轉不了方向，太空船用很多小噴嘴往旁邊噴氣來轉。'},
+  {k:'arm',n:'機械手臂',i:'🦾',tier:'r',w:3,pw:1,lock:{asm:4},t:'抓東西、救援。',fact:'國際太空站上有一支很長的機械手臂，叫加拿大臂，可以抓住來送貨的太空船。'},
+  {k:'dock',n:'對接口',i:'🔗',tier:'r',w:2,lock:{asm:8},t:'和別的船、太空站接起來。'},
+  {k:'rover',n:'探測車艙',i:'🚙',tier:'r',w:4,lock:{trip:'mars'},t:'帶一台探測車下去。'},
+  {k:'scope',n:'太空望遠鏡',i:'🔭',tier:'r',w:3,pw:1,lock:'start',t:'看遠方的星球。'},
+  {k:'tractor',n:'牽引光束',i:'🧲',tier:'f',w:4,pw:4,lock:{fly:'rescue'},t:'隔空把東西拉過來（想像的）。'}],
+ add:[
+  {k:'dino',n:'恐龍照護艙',i:'🦖',tier:'f',w:4,pw:2,heat:1,lock:'start',t:'救援恐龍寶寶要用（恐龍的故事是想像的）。'},
+  {k:'nursery',n:'龍寶寶育嬰艙',i:'🍼',tier:'f',w:3,pw:2,heat:1,lock:'start',t:'讓還是寶寶的龍也能一起上船（想像的）。'}]};
+// 維生方式（舊的 3 種在 rules.js 的 SHIP_LIFE；這裡加第 4 種）
+const SF_LIFE_MORE=[{n:'冬眠艙',i:'😴',pd:1,w:6,pw:3,heat:0,tier:'e',lock:{trip:'titan'},t:'讓船員睡很久很久，只要很少的補給。科學家在研究，還沒有人做到。'}];
+// 舊維生方式的用電和發熱（照順序：只帶補給、回收機＋溫室、再加菜園）
+const SF_LIFE_PW=[0,2,3],SF_LIFE_HEAT=[0,1,2];
+// 模組分頁：設計中心照這個順序畫分頁（加一類就在這裡加一筆）
+const SF_TABS=[['hull','🛸','船身'],['cockpit','🪟','駕駛艙'],['wing','🪽','機翼'],['eng','🔥','引擎'],['fuel','⛽','燃料'],['core','🔋','核心'],['armor','🛡️','裝甲'],['cool','❄️','散熱'],['sp','🧰','特殊'],['life','🌿','生態艙'],['crew','🐉','船員'],['dest','🎯','目的地']];
+const SF_SP_MAX=3;
+// 陽光（地球、月球 ＝ 1；真的約略值）
+const SF_SUN={earth:1,moon:1,mars:.43,europa:.037,titan:.011};
+// 環境（工作台「送進環境」和試飛用；g 重力、air 空氣）
+const SF_ENV=[{k:'earth',n:'地球',i:'🌍',g:1,air:1,t:'平均約 15 度，有空氣'},{k:'moon',n:'月球',i:'🌕',g:1/6,air:0,t:'白天約 120 度、晚上約零下 170 度，沒有空氣'},{k:'mars',n:'火星',i:'🔴',g:3/8,air:.01,t:'平均約零下 60 度，空氣不到地球的百分之一'},
+ {k:'europa',n:'木衛二',i:'🧊',g:1/8,air:0,t:'約零下 160 度，沒有空氣，輻射很強'},{k:'titan',n:'土衛六',i:'🪐',g:1/7,air:1.5,t:'約零下 180 度，空氣比地球還濃'}];
+// ---------- 8 個中心（園區地圖照這個畫；open:false 的是之後要蓋的） ----------
+const SF_CENTERS=[
+ {k:'design',no:'01',n:'星艦設計中心',i:'🛸',open:true,go:'factory',learn:'幾何、比例、空間思考',t:'選零件組一艘自己的星艦。'},
+ {k:'material',no:'02',n:'材料科學中心',i:'🧱',open:false,learn:'物理、化學、材料科學',t:'比比看哪種材料輕、強、耐熱。還在蓋，可以先到 🔬 探索實驗室玩「材料特性」。'},
+ {k:'engine',no:'03',n:'引擎研發中心',i:'🔥',open:'lab',go:'lab',learn:'作用力與反作用力、能量、熱和電',t:'工程工作台：看推力、重量、熱、電和四個性能指數。'},
+ {k:'asm',no:'04',n:'零件製造與總裝工廠',i:'🏭',open:true,go:'asm',learn:'程式邏輯、流程管理、機械工程',t:'一步一步把你的星艦組起來，也可以學排產線和寫機械手臂程式。'},
+ {k:'tunnel',no:'05',n:'風洞與環境測試中心',i:'🌬️',open:false,learn:'流體力學、氣壓、科學實驗',t:'測空氣阻力、振動、冷熱。還在蓋，可以先到 🔬 探索實驗室玩「飛行測試」。'},
+ {k:'fly',no:'06',n:'星艦試飛中心',i:'🛫',open:true,go:'fsel',learn:'速度、距離、時間、重力',t:'自己開星艦起飛、降落、救援。'},
+ {k:'repair',no:'07',n:'後勤維修中心',i:'🔧',open:false,learn:'因果關係、逆向工程、問題解決',t:'故障偵探：找出星艦哪裡怪怪的。還在蓋。'},
+ {k:'ops',no:'08',n:'供應鏈與營運中心',i:'📦',open:false,learn:'數學、經濟、資源管理',t:'經營一間小小的星艦公司。還在蓋。'}];
+// ---------- 試飛任務（加一個任務就加一筆；need 是要裝的東西，任一個 | 隔開） ----------
+const SF_MISSION=[
+ {k:'orbit',home:'balloon',n:'地球軌道試飛',i:'🌍',body:'earth',dest:'moon',phase:'up',pearls:20,after:null,t:'從地球起飛到太空，再關掉引擎，看星艦自己一直飛。',learn:'推力要比重量大才飛得起來；到了太空，不開引擎也會一直往前飛（慣性）。'},
+ {k:'moon',home:'chute',n:'月球降落',i:'🌕',body:'moon',dest:'moon',phase:'land',pearls:25,after:'orbit',t:'降落在月球的停機坪。月球重力只有地球的 6 分之 1。',learn:'重力越小，掉得越慢；開引擎往下噴，就能慢下來。'},
+ {k:'mars',home:'chute',n:'火星降落',i:'🔴',body:'mars',dest:'mars',phase:'land',pearls:30,after:'moon',t:'火星有很稀薄的空氣，有降落傘的話會自動打開，最後一段自己開引擎。',learn:'空氣會擋住往下掉的東西，降落傘就是用空氣減速。火星空氣很少，所以還是要開引擎。'},
+ {k:'rescue',home:'balloon',n:'救援恐龍寶寶',i:'🦖',body:'moon',dest:'moon',phase:'land',pearls:40,after:'moon',need:[['dino'],['arm','dock']],t:'月球背面基地的恐龍寶寶要回地球（故事是想像的）。要有恐龍照護艙，還要機械手臂或對接口。',learn:'救援要先想好要帶什麼：照護艙、手臂，帶越多越重，推力也要夠。'}];
+const SF_FLY_REPEAT=5;
+// ---------- 總裝工廠：產線和機械手臂的小關卡（kind:'line' 排順序、'arm' 寫手臂程式、'qa' 找出做錯的零件） ----------
+// 產線站：before 規則 [a,b] ＝ a 要在 b 前面
+const SF_STATION={in:{n:'材料進來',i:'📥'},cut:{n:'切割',i:'✂️'},shape:{n:'成形',i:'🔨'},weld:{n:'焊接',i:'🔥'},screw:{n:'鎖螺絲',i:'🔩'},qa:{n:'品質檢驗',i:'🔍'},paint:{n:'噴漆',i:'🎨'},out:{n:'出廠',i:'🚚'}};
+const SF_ASM=[
+ {n:'排 3 站',kind:'line',st:['cut','screw','qa'],before:[['cut','screw'],['screw','qa']],why:{'cut>screw':'零件要先切好，才能鎖螺絲。','screw>qa':'檢驗要放在最後，才看得到做好的樣子。'},learn:'順序'},
+ {n:'排 5 站',kind:'line',st:['cut','shape','weld','paint','qa'],before:[['cut','shape'],['shape','weld'],['weld','paint'],['paint','qa'],['weld','qa']],why:{'weld>paint':'先噴漆再焊接，焊接的火會把漆燒黑！','cut>shape':'先切好大小，再敲成想要的形狀。','shape>weld':'形狀做好了，才能焊在一起。','paint>qa':'檢驗放最後，連漆有沒有噴好都看得到。','weld>qa':'檢驗放最後。'},learn:'順序有原因'},
+ {n:'搬 1 個零件',kind:'arm',len:6,start:0,parts:{1:'b'},goal:{4:'b'},learn:'一個指令做一件事',min:6},
+ {n:'搬 3 個零件',kind:'arm',len:7,start:0,parts:{1:'b',2:'b',3:'b'},goal:{4:'b',5:'b',6:'b'},learn:'一步一步來',min:12,unlock:'arm'},
+ {n:'一樣的事做 4 次',kind:'arm',len:8,start:0,parts:{0:'b',1:'b',2:'b',3:'b'},goal:{4:'b',5:'b',6:'b',7:'b'},loop:true,learn:'🔁 重複',min:9},
+ {n:'重複裡面再走路',kind:'arm',len:8,start:0,parts:{0:'b',2:'b',4:'b'},goal:{1:'b',3:'b',5:'b'},loop:true,learn:'重複＋移動',min:7},
+ {n:'紅的放左邊、藍的放右邊',kind:'arm',len:8,start:3,parts:{3:'r',4:'b'},bins:{0:'r',7:'b'},cond:true,learn:'❓ 如果',min:12},
+ {n:'對準對接口',kind:'arm',len:8,start:0,parts:{2:'h'},goal:{7:'h'},learn:'對準',min:8,unlock:'dock'},
+ {n:'找出程式的錯',kind:'arm',len:6,start:0,parts:{1:'b'},goal:{5:'b'},preset:['R','G','R','R','R','P','L'],learn:'除錯',min:7},
+ {n:'檢驗站',kind:'qa',items:[{i:'🔩',ok:1},{i:'🔩',bad:'螺絲少一顆'},{i:'🪟',ok:1},{i:'🪟',bad:'玻璃有裂痕'},{i:'⚙️',ok:1},{i:'⚙️',bad:'顏色噴錯了'}],learn:'品質檢驗'},
+ {n:'用最少的積木',kind:'arm',len:8,start:0,parts:{0:'b',1:'b',2:'b'},goal:{5:'b',6:'b',7:'b'},loop:true,learn:'簡化',min:9,showMin:true}];
+// 手臂積木：R 往右、L 往左、G 夾起來、P 放下、X 執行🔁列（loop 關才有）、C 照顏色（cond 關才有：紅的往左走到底放下、藍的往右走到底放下）
+const SF_BLOCK={R:{i:'➡️',n:'往右'},L:{i:'⬅️',n:'往左'},G:{i:'✊',n:'夾起來'},P:{i:'✋',n:'放下'},X:{i:'🔁',n:'做一次🔁列'},C:{i:'❓',n:'如果是紅的往左，藍的往右，走到箱子放下'}};
+const SF_PROG_MAX=24,SF_ASM_FIRST=6,SF_ASM_REPEAT=1,SF_BUILD_FIRST=10;
+// ---------- 我的星艦一步一步組裝（照設計自動產生步驟；先組小組件，最後合體） ----------
+// 小組件：照這個順序組；每個小組件裡一步放 1～2 個零件
+// 組裝玩法（加一種玩法就加一筆；同一份設計、同一份存檔，都可以中斷、下次接著組）
+const SF_BUILD_MODES=[
+ {k:'manual',n:'說明書模式',i:'📖',open:true,t:'一步只放 1～2 個零件：零件先亮起來，用手指拖到發光的地方就卡上去。'},
+ {k:'kit',n:'模型組件模式',i:'🧩',open:true,t:'先組駕駛艙組、引擎組、機翼組這些小組件，零件有編號，最後再合體。'},
+ {k:'free',n:'自由組裝模式',i:'🖐️',open:true,t:'沒有步驟，自己找每個零件要放哪裡。卡住的時候 Lambo 才會提示。'},
+ {k:'repair',n:'拆解維修模式',i:'🔧',open:false,t:'把舊船拆開，找出壞掉的零件。之後才有。'},
+ {k:'robot',n:'機械手臂排程模式',i:'🦾',open:false,t:'寫程式讓機械手臂幫你組。之後才有。'},
+ {k:'garage',n:'修車廠',i:'🔧',open:true,simple:1,t:'照工單順序裝，一顆顆鎖螺絲，最後轉鑰匙點火。簡單模式用的，總裝工廠不列出來。'}];
+// v29 一關一關：一艘 Rex 星艦配一個試飛任務，照順序開；加一關：寫一筆（hull 是 SHIP_HULL 的 k，m 是 SF_MISSION 的 k），跑 test/levels29.js 檢查飛不飛得到
+const SF_LEVELS=[
+ {hull:'mini',m:'orbit',t:'第一次試飛：輕巧的小船，疊好就能衝上太空。'},
+ {hull:'phoenix',m:'orbit',t:'神鳥號比較重，想想要幾具引擎才抬得起來。'},
+ {hull:'s1',m:'moon',t:'第一季的探險飛船，飛去月球，最後自己慢慢降落。'},
+ {hull:'dino',m:'moon',t:'恐龍號更重了，月球重力小，降落要早一點推油門。'},
+ {hull:'titan',m:'moon',t:'機甲號又大又重，試試看最少要幾具引擎。'},
+ {hull:'explorer',m:'mars',t:'火星比月球遠很多，燃料和船員補給都要帶夠。'},
+ {hull:'research',m:'mars',t:'研究號帶望遠鏡去火星，算算看燃料夠不夠。'},
+ {hull:'whale',m:'mars',t:'巨鯨號是最重的船之一，推力和燃料都要很多。'},
+ {hull:'engineer',m:'rescue',t:'工程號有機械手臂，去月球背面接恐龍寶寶。'},
+ {hull:'rescue',m:'rescue',t:'最後一關：救援號有對接口，把恐龍寶寶平安帶回地球。'}];
+// v28 修車廠的工單：照這個順序裝（cat 是 asm.js buildParts 的分類）；why 是裝錯順序時 Lambo 說的；screws 是幾顆螺絲
+const SF_GARAGE=[
+ {cat:'hull',n:'船身',why:'船身是骨架，什麼都要裝在它上面',screws:2},
+ {cat:'core',n:'動力核心',why:'核心裝在船身中間，引擎才有電',screws:1},
+ {cat:'eng',n:'引擎',why:'引擎裝在船身尾巴，燃料管才接得上',screws:1},
+ {cat:'fuel',n:'燃料箱',why:'燃料箱要接到引擎的管子，所以先裝引擎',screws:1},
+ {cat:'cockpit',n:'駕駛艙',why:'駕駛艙在船頭，先裝好再放座椅',screws:1},
+ {cat:'seat',n:'座椅和儀表板',why:'座椅放在駕駛艙裡面',screws:1},
+ {cat:'wing',n:'機翼',why:'機翼裝在船身兩邊',screws:1},
+ {cat:'armor',n:'裝甲',why:'裝甲最後包在外面',screws:1},
+ {cat:'cool',n:'散熱',why:'散熱裝在船背上',screws:1},
+ {cat:'life',n:'生活艙',why:'生活艙裝在船肚子',screws:1},
+ {cat:'sp',n:'特殊裝備',why:'特殊裝備等主體都裝好再裝',screws:1},
+ {cat:'add',n:'加裝艙',why:'加裝艙最後裝',screws:1}];
+// v32 星艦拆開來組：使用者照形狀切好的 11 艘、60 塊零件圖（starship-factory/parts/game/<船圖>/<k>.png，接縫跟著機翼、艙罩的形狀走，貼回原位和原圖一個像素都不差）。
+// 每塊：k 零件代號、n 名字、img 圖（SHIP_ART 的 key）、o 在船圖裡的 [x,y,寬,高]、c 看得到的中心（放對的位置）、b 看得到的範圍（架子上的小圖用），都是 0～1。
+// 也可以不用零件圖，改寫 p 多邊形，從整張船圖剪（v30 的做法）。只要在這裡有一艘船，那一艘的關卡修車廠就會變成拆開來組。
+const SF_CUT={
+ mini:[ // 小型 Rex 號
+  {k:'pit',n:'駕駛艙罩',img:'cut_ship_mini_rex_pit',o:[.225,.217,.675,.639],c:[.498,.51],b:[.308,.217,.7,.855]},
+  {k:'nose',n:'機鼻',img:'cut_ship_mini_rex_nose',o:[0,0,1,.301],c:[.496,.145],b:[.333,0,.667,.301]},
+  {k:'wl',n:'左彩虹翼',img:'cut_ship_mini_rex_wl',o:[0,.446,.375,.386],c:[.195,.632],b:[0,.458,.375,.819]},
+  {k:'wr',n:'右彩虹翼',img:'cut_ship_mini_rex_wr',o:[.633,.458,.367,.373],c:[.801,.632],b:[.633,.47,1,.819]},
+  {k:'tail',n:'尾巴推進器',img:'cut_ship_mini_rex_tail',o:[0,.723,.983,.277],c:[.496,.859],b:[.317,.723,.692,1]}],
+ phoenix:[ // 神鳥號
+  {k:'core',n:'鳥身和核心',img:'cut_starship_phoenix_core',o:[.397,.262,.212,.308],c:[.5,.408],b:[.397,.262,.609,.569]},
+  {k:'head',n:'鳥頭',img:'cut_starship_phoenix_head',o:[.424,0,.163,.262],c:[.498,.153],b:[.435,0,.565,.262]},
+  {k:'wl',n:'左翅膀',img:'cut_starship_phoenix_wl',o:[0,.031,.462,.554],c:[.217,.33],b:[0,.031,.462,.585]},
+  {k:'wr',n:'右翅膀',img:'cut_starship_phoenix_wr',o:[.543,.015,.457,.592],c:[.781,.329],b:[.543,.031,1,.585]},
+  {k:'tail',n:'尾羽',img:'cut_starship_phoenix_tail',o:[0,.515,.978,.485],c:[.498,.707],b:[.277,.515,.723,1]}],
+ s1:[ // 第一季原探險飛船
+  {k:'pit',n:'駕駛艙罩',img:'cut_ship_s1_explorer_pit',o:[.301,.133,.409,.35],c:[.493,.305],b:[.301,.133,.71,.483]},
+  {k:'spine',n:'中間脊梁',img:'cut_ship_s1_explorer_spine',o:[.376,.408,.269,.4],c:[.506,.62],b:[.376,.408,.645,.808]},
+  {k:'nose',n:'機鼻',img:'cut_ship_s1_explorer_nose',o:[.28,0,.72,.2],c:[.5,.098],b:[.28,0,.71,.2]},
+  {k:'sl',n:'左邊船身',img:'cut_ship_s1_explorer_sl',o:[0,.183,.419,.608],c:[.22,.56],b:[0,.183,.419,.792]},
+  {k:'sr',n:'右邊船身',img:'cut_ship_s1_explorer_sr',o:[.602,.192,.398,.6],c:[.776,.559],b:[.602,.192,1,.792]},
+  {k:'eng',n:'雙推進器',img:'cut_ship_s1_explorer_eng',o:[.032,.767,.935,.233],c:[.493,.87],b:[.032,.767,.968,1]}],
+ dino:[ // 恐龍號
+  {k:'dome',n:'生態艙身體',img:'cut_starship_dino_dome',o:[0,0,1,.641],c:[.499,.451],b:[.173,.283,.827,.641]},
+  {k:'head',n:'頭和脖子',img:'cut_starship_dino_head',o:[.282,0,.427,.293],c:[.493,.154],b:[.309,0,.691,.293]},
+  {k:'fl',n:'左前腳',img:'cut_starship_dino_fl',o:[0,.125,.345,.283],c:[.177,.291],b:[.073,.201,.345,.408]},
+  {k:'fr',n:'右前腳',img:'cut_starship_dino_fr',o:[.664,.19,.291,.217],c:[.819,.289],b:[.664,.201,.936,.408]},
+  {k:'bl',n:'左後腳',img:'cut_starship_dino_bl',o:[0,.457,.327,.245],c:[.161,.59],b:[0,.457,.327,.696]},
+  {k:'br',n:'右後腳',img:'cut_starship_dino_br',o:[.682,.457,.318,.245],c:[.835,.592],b:[.682,.457,1,.696]},
+  {k:'tail',n:'彩虹尾巴',img:'cut_starship_dino_tail',o:[0,.614,.973,.386],c:[.495,.764],b:[.145,.614,.864,1]}],
+ titan:[ // 機甲號
+  {k:'chest',n:'胸口生態艙',img:'cut_starship_titan_chest',o:[.237,.065,.762,.587],c:[.5,.429],b:[.3,.234,.706,.652]},
+  {k:'head',n:'頭盔',img:'cut_starship_titan_head',o:[.312,0,.381,.255],c:[.497,.142],b:[.362,0,.637,.255]},
+  {k:'al',n:'左手臂',img:'cut_starship_titan_al',o:[0,.141,.375,.614],c:[.222,.452],b:[0,.201,.375,.755]},
+  {k:'ar',n:'右手臂',img:'cut_starship_titan_ar',o:[.631,.141,.369,.62],c:[.776,.451],b:[.631,.201,1,.755]},
+  {k:'ll',n:'左腳',img:'cut_starship_titan_ll',o:[.169,.609,.338,.391],c:[.407,.804],b:[.244,.609,.506,1]},
+  {k:'lr',n:'右腳',img:'cut_starship_titan_lr',o:[.506,.609,.494,.391],c:[.59,.805],b:[.506,.609,.756,1]}],
+ explorer:[ // 探索號
+  {k:'body',n:'中間船身',img:'cut_ship_explorer_body',o:[.193,.217,.649,.458],c:[.508,.441],b:[.193,.217,.807,.675]},
+  {k:'nose',n:'駕駛艙機鼻',img:'cut_ship_explorer_nose',o:[0,0,1,.283],c:[.498,.149],b:[.193,0,.807,.283]},
+  {k:'pl',n:'左翼艙',img:'cut_ship_explorer_pl',o:[0,.225,.386,.55],c:[.181,.475],b:[0,.225,.386,.75]},
+  {k:'pr',n:'右翼艙',img:'cut_ship_explorer_pr',o:[.649,.225,.351,.55],c:[.823,.473],b:[.649,.25,1,.75]},
+  {k:'tail',n:'尾部',img:'cut_ship_explorer_tail',o:[0,.633,1,.367],c:[.501,.784],b:[.228,.633,.772,1]}],
+ research:[ // 研究號
+  {k:'body',n:'駕駛艙船身',img:'cut_ship_research_body',o:[0,.208,1,.542],c:[.502,.458],b:[.195,.208,.818,.75]},
+  {k:'nose',n:'機鼻',img:'cut_ship_research_nose',o:[0,0,1,.233],c:[.493,.128],b:[.247,0,.753,.233]},
+  {k:'wl',n:'左翼',img:'cut_ship_research_wl',o:[0,.383,.364,.517],c:[.159,.64],b:[0,.392,.364,.9]},
+  {k:'wr',n:'右翼',img:'cut_ship_research_wr',o:[.662,.4,.338,.5],c:[.84,.646],b:[.662,.408,1,.9]},
+  {k:'tail',n:'尾部',img:'cut_ship_research_tail',o:[.234,.717,.519,.283],c:[.497,.847],b:[.364,.717,.662,1]}],
+ whale:[ // 巨鯨號
+  {k:'dome',n:'生態艙肚子',img:'cut_starship_whale_dome',o:[.009,.293,.991,.451],c:[.498,.502],b:[.219,.293,.781,.717]},
+  {k:'head',n:'鯨魚頭',img:'cut_starship_whale_head',o:[.018,0,.982,.342],c:[.497,.181],b:[.237,0,.763,.342]},
+  {k:'fl',n:'左鰭',img:'cut_starship_whale_fl',o:[0,.337,.316,.207],c:[.173,.445],b:[0,.337,.316,.543]},
+  {k:'fr',n:'右鰭',img:'cut_starship_whale_fr',o:[.693,.337,.307,.207],c:[.824,.446],b:[.693,.337,1,.543]},
+  {k:'tail',n:'鯨魚尾巴',img:'cut_starship_whale_tail',o:[.035,.679,.816,.321],c:[.497,.844],b:[.167,.679,.833,1]}],
+ engineer:[ // 工程號
+  {k:'body',n:'中間船身',img:'cut_ship_engineer_body',o:[.336,.358,.664,.308],c:[.5,.493],b:[.345,.358,.664,.667]},
+  {k:'nose',n:'駕駛艙機鼻',img:'cut_ship_engineer_nose',o:[0,0,1,.4],c:[.499,.233],b:[.353,0,.655,.4]},
+  {k:'fl',n:'左翼',img:'cut_ship_engineer_fl',o:[0,.367,.422,.55],c:[.204,.622],b:[0,.375,.422,.917]},
+  {k:'fr',n:'右翼',img:'cut_ship_engineer_fr',o:[.586,.367,.414,.55],c:[.793,.623],b:[.586,.375,1,.917]},
+  {k:'tail',n:'尾巴',img:'cut_ship_engineer_tail',o:[.19,.633,.578,.367],c:[.5,.781],b:[.397,.633,.612,1]}],
+ rescue:[ // 救援號
+  {k:'pit',n:'駕駛艙罩',img:'cut_ship_rescue_pit',o:[0,0,1,.458],c:[.497,.252],b:[.211,0,.789,.458]},
+  {k:'body',n:'中間船身',img:'cut_ship_rescue_body',o:[.021,.4,.958,.383],c:[.503,.58],b:[.274,.4,.979,.783]},
+  {k:'fl',n:'左鰭',img:'cut_ship_rescue_fl',o:[0,.4,.347,.267],c:[.167,.537],b:[0,.4,.347,.667]},
+  {k:'fr',n:'右鰭',img:'cut_ship_rescue_fr',o:[.674,.4,.326,.258],c:[.836,.539],b:[.674,.4,1,.658]},
+  {k:'tail',n:'尾鰭',img:'cut_ship_rescue_tail',o:[0,.75,.989,.25],c:[.496,.868],b:[.137,.75,.863,1]}],
+ combined:[ // 合體號
+  {k:'dome',n:'生態艙核心',img:'cut_starship_combined_dome',o:[.017,.212,.961,.636],c:[.506,.486],b:[.306,.217,.694,.745]},
+  {k:'nose',n:'彩虹冠機鼻',img:'cut_starship_combined_nose',o:[0,0,.967,.261],c:[.496,.131],b:[.328,0,.672,.261]},
+  {k:'wl',n:'左彩虹翼',img:'cut_starship_combined_wl',o:[0,.321,.383,.283],c:[.212,.458],b:[0,.321,.383,.582]},
+  {k:'wr',n:'右彩虹翼',img:'cut_starship_combined_wr',o:[.622,.321,.378,.277],c:[.786,.457],b:[.622,.321,1,.582]},
+  {k:'docked',n:'停靠的小星艦',img:'cut_starship_combined_docked',o:[.283,.185,.406,.565],c:[.411,.37],b:[.294,.185,.683,.75]},
+  {k:'tail',n:'尾鰭',img:'cut_starship_combined_tail',o:[0,.712,.989,.288],c:[.499,.857],b:[.344,.712,.661,1]}]};
+const SF_GROUPS=[{k:'cockpit',n:'駕駛艙組',i:'🪟'},{k:'engine',n:'引擎組',i:'🔥'},{k:'wing',n:'機翼組',i:'🪽'},{k:'body',n:'船身主體',i:'🛸'},{k:'final',n:'合體',i:'✨'}];
+// ---------- Lambo 五階段提示（每個檢查各寫一組，加新的檢查就加一組） ----------
+const SF_HINT={
+ phys:{n:'⚖️ 推力和重量',dir:['讓船輕一點：少一層裝甲、少一個特殊功能，或換輕一點的船身','讓推力大一點：多一具引擎，或加一個助推器'],tab:['eng','armor']},
+ math:{n:'⛽ 燃料',dir:['多帶一箱燃料','換一種每箱格數比較多的引擎'],tab:['fuel','eng']},
+ bio:{n:'🌿 補給',dir:['換大一點的補給倉','裝回收機和溫室，或少帶一條龍'],tab:['life','crew']},
+ safe:{n:'🛡️ 輻射',dir:['裝一個輻射防護罩','帶一條有 🧲 磁場屬性的龍'],tab:['sp','crew']},
+ heat:{n:'🌡️ 熱',dir:['換散熱比較多的散熱系統，或裝散熱板翼','換發熱比較少的核心或引擎'],tab:['cool','core']},
+ power:{n:'🔋 電',dir:['換供電比較多的能源核心','拿掉用電的特殊功能，或裝太陽能板翼（離太陽近才有用）'],tab:['core','sp']}};
+const SF_CHECKS=[['phys','⚖️','推力和重量','物理'],['math','⛽','燃料夠不夠','數學'],['bio','🌿','船員補給','生物'],['safe','🛡️','輻射防護','安全'],['heat','🌡️','不會太熱','熱學'],['power','🔋','電夠用','電學']];
+// 發表會的引導問題和可以直接點的回答（點選就好，不用打字；也可以自己打）
+const SF_TALK=[
+ {q:'這艘星艦叫什麼名字？要飛去哪裡？',a:['它叫{name}，要飛去{dest}','它是我最新的星艦']},
+ {q:'你為什麼這樣設計？',a:['因為我想讓它飛得很快','因為我想讓它很安全','因為我想讓它飛得很遠','因為要載很多朋友']},
+ {q:'你最得意的是哪一個零件？',a:['我最喜歡{part}','我最喜歡它的引擎','我最喜歡它的顏色和樣子']}];
+const SF_TALK_MAX=200,SF_TALK_FIRST=5,SF_VER_MAX=20;
+// ---------- v26 簡單模式：🛸 做星艦先挑一艘現成的（每一艘都飛得到月球和火星；加一艘：寫一筆，跑 test/simple26.js 檢查） ----------
+// 簡單模式的綠燈還要推力至少是重量的 1.5 倍，起飛才不會慢吞吞（工程師模式照原本的檢查）
+const SF_SIMPLE_TW=1.5;
+const SF_PRESET=[
+ {k:'mini',n:'小型 Rex 號',i:'🚀',t:'輕巧好開，第一次試飛就用它。',d:{hull:'mini',fuel:'solid',eng:3,tanks:4,cargo:0,life:2,sp:[],add:[]}},
+ {k:'explorer',n:'探索號',i:'🔭',t:'燃料比較多，可以飛到火星。',d:{hull:'explorer',fuel:'solid',eng:4,tanks:4,cargo:0,life:2,sp:[],add:[]}},
+ {k:'rescue',n:'救援號',i:'🦖',t:'有恐龍艙和對接口，可以去救恐龍寶寶。',d:{hull:'rescue',fuel:'solid',eng:5,tanks:4,cargo:2,life:0,sp:[],add:['dino']}}];
+// ---------- 🏠 在家試試看（試飛完成畫面；只用家裡安全的材料，每張都寫要大人陪；按了不給珍珠） ----------
+// 加一張：寫一筆，再到 SF_MISSION 的任務裡填 home:'卡的 k'
+const SF_HOME={
+ balloon:{n:'氣球火箭',m:['氣球 1 個','吸管 1 根','長毛線或棉線（大約兩公尺）','膠帶','兩張椅子'],s:['毛線穿過吸管，兩頭綁在兩張椅子上，拉直。','大人幫忙把氣球吹大，捏住口不要放。','用膠帶把氣球貼在吸管上，氣球口朝向一邊。','放手！空氣往後噴，氣球就往前衝。這就是星艦引擎的道理：往後推，就往前走。','再試試看：氣球吹大一點、小一點，跑得一樣遠嗎？'],safe:'請大人陪著一起做。氣球不要放進嘴巴咬；破掉的氣球碎片要馬上收起來，小小孩會誤吞。'},
+ chute:{n:'塑膠袋降落傘',m:['一個塑膠袋（或一張餐巾紙）','4 條一樣長的線','一個小玩偶或橡皮擦','膠帶'],s:['大人幫忙把塑膠袋剪成一個正方形。','四個角各貼一條線，線的另一頭一起綁在小玩偶上。','站在地上把手舉高，一手放降落傘、一手放沒有降落傘的玩偶，看誰先落地？','空氣把降落傘往上托，玩偶就慢慢落下來。月球沒有空氣，所以降落傘在月球沒有用喔！'],safe:'請大人陪著一起做。剪刀交給大人。不要爬到椅子或高的地方丟；塑膠袋不可以套在頭上。'}};
+// ---------- 科技樹（園區裡的 🌳；每一格用零件的 lock 自動算，不用另外記） ----------
+const API={SF_CUT,SF_LEVELS,SF_GARAGE,SF_SIMPLE_TW,SF_PRESET,SF_HOME,TIER,SF_HULL_MORE,SF_ENG_MORE,SF_PART,SF_LIFE_MORE,SF_LIFE_PW,SF_LIFE_HEAT,SF_TABS,SF_SP_MAX,SF_SUN,SF_ENV,SF_CENTERS,SF_MISSION,SF_FLY_REPEAT,SF_STATION,SF_ASM,SF_BLOCK,SF_PROG_MAX,SF_ASM_FIRST,SF_ASM_REPEAT,SF_BUILD_FIRST,SF_BUILD_MODES,SF_GROUPS,SF_HINT,SF_CHECKS,SF_TALK,SF_TALK_MAX,SF_TALK_FIRST,SF_VER_MAX};
+const H=G.HATCH||(G.HATCH={});Object.assign(H,API);
+if(typeof module!=='undefined')module.exports=H;
+})(typeof window!=='undefined'?window:globalThis);
+/* 🚀 星艦工廠：規則（Node 和瀏覽器都能跑；畫面在 ship/ui.js；資料表在 ship/parts.js）
+   v23：一艘船串起四科：物理（推力要比重量大）、數學（燃料箱 × 每箱格數、船員 × 每天份數 × 天數）、
+   化學（燃料要和氧氣一起才會燒）、生物（氧氣、水、食物，回收機和海藻溫室）。
+   v25 星艦製造工廠：9 類模組（parts.js）、散熱和電力兩個新檢查、4 個性能指數、版本紀錄、Lambo 五階段提示、
+   試飛任務、總裝工廠、發表會。舊設計的新欄位預設是「沒有／標準」，4 個舊檢查的數字和 v23 一模一樣（test/shipv2.js 窮舉比對）。
+   龍是想像的，龍的超能力寫明「想像的」；距離、天數、燃料、維生的道理照真的科學（數字簡化成整數）。 */
+(function(G){
+'use strict';
+const H=G.HATCH||(typeof require!=='undefined'?require('../logic.js'):null);
+if(typeof require!=='undefined'&&!(H&&H.SF_PART))require('./parts.js');
+const P=H||{};
+const SHIP_VER=2,SHIP_SLOTS=3,SHIP_NAME_MAX=12;
+const SHIP_HULL=[
+ {k:'phoenix',n:'神鳥號',img:'starship_phoenix',w:20,seats:3,t:'最輕的船。坐得下 Rex、Lambo 和 1 條龍。'},
+ {k:'dino',n:'恐龍號',img:'starship_dino',w:28,seats:4,t:'坐得下 Rex、Lambo 和 2 條龍，肚子裡有一個小溫室。'},
+ {k:'titan',n:'機甲號',img:'starship_titan',w:36,seats:5,t:'坐得下 Rex、Lambo 和 3 條龍。'},
+ {k:'whale',n:'巨鯨號',img:'starship_whale',w:44,seats:6,t:'最大的船，坐得下 Rex、Lambo 和 4 條龍，可是也最重。'},
+ {k:'combined',n:'合體號',img:'starship_combined',w:40,seats:6,shield:1,lock:'titan',t:'飛到土衛六才解鎖：坐 6 位，內建防護罩。'}].concat(P.SF_HULL_MORE||[]);
+const SHIP_FUEL={
+ solid:{k:'solid',n:'固體燃料',i:'🧨',thr:40,cell:4,cold:0,t:'推力最大，可是一箱只有 4 格。',
+  fact:'固體燃料像煙火：燃料和讓它燒起來的氧化劑先混好、做成固體。推力很大，可是一點火就停不下來。太空梭兩旁白色的助推火箭，用的就是固體燃料。'},
+ ch4:{k:'ch4',n:'甲烷＋液態氧',i:'🔥',thr:34,cell:5,cold:0,t:'推力中等，一箱 5 格。',
+  fact:'甲烷是天然氣的主要成分，和氧氣一起燒，會變成二氧化碳和水。科學家想在火星用二氧化碳和水做出甲烷，這樣回地球時就能在火星加油。'},
+ h2:{k:'h2',n:'液態氫＋液態氧',i:'💧',thr:30,cell:6,cold:6,t:'推力最小，可是一箱有 6 格；要多 6 噸保冷箱。',
+  fact:'氫和氧一起燒，燒完只剩下水。一樣重的燃料，它能推最久。可是氫要冷到零下 253 度才會變成液體，所以要很厚的保冷箱。'}};
+for(const k in SHIP_FUEL)Object.assign(SHIP_FUEL[k],{tier:'r',ew:4,heat:0,pw:0,lock:'start'});
+Object.assign(SHIP_FUEL,P.SF_ENG_MORE||{});
+const SHIP_FUEL_KEYS=Object.keys(SHIP_FUEL);
+const SHIP_ENG={w:4,min:1,max:6},SHIP_TANK={w:5,min:1,max:10},SHIP_SHIELD_W=8,SHIP_CREW_W=2;
+const SHIP_CARGO=[{n:'小補給倉',s:600,w:3},{n:'中補給倉',s:1800,w:8},{n:'大補給倉',s:3600,w:14},{n:'超大補給倉',s:8000,w:26}];
+// 每位船員每天：氧氣 1 份、水 3 份、食物 2 份（1 份大約 1 公斤，簡化成整數）
+const SHIP_LIFE=[
+ {n:'只帶補給',i:'📦',pd:6,w:0,t:'氧氣、水、食物全部要帶：每人每天 1＋3＋2＝6 份。'},
+ {n:'回收機＋海藻溫室',i:'♻️',pd:2,w:6,t:'海藻照光做出氧氣，回收機把用過的水洗乾淨再喝。只要帶食物：每人每天 2 份。'},
+ {n:'回收機＋溫室＋太空菜園',i:'🌱',pd:1,w:10,t:'菜園再長出一半的食物：每人每天只要帶 1 份。'}];
+SHIP_LIFE.forEach((L,i)=>Object.assign(L,{tier:'r',lock:'start',pw:(P.SF_LIFE_PW||[])[i]|0,heat:(P.SF_LIFE_HEAT||[])[i]|0}));
+for(const L of P.SF_LIFE_MORE||[])SHIP_LIFE.push(L);
+// 目的地：距離、天數是真的（月球是阿波羅 11 號、火星是毅力號、木星是朱諾號、土星是卡西尼號花的時間）；燃料格是遊戲裡的數字
+const SHIP_DEST=[
+ {k:'moon',n:'月球',i:'🌕',fuel:10,days:3,rad:0,air:0,pearls:20,part:'天線角',deco:'moonlamp',
+  dist:'大約 38 萬公里',cmp:'差不多 30 個地球排成一排',trip:'1969 年阿波羅 11 號飛了大約 3 天',
+  facts:['月球離地球大約 38 萬公里，差不多是 30 個地球排成一排那麼遠。','月球上沒有空氣，也沒有風，所以太空人的腳印可以留很久很久。','月球的重力只有地球的 6 分之 1，在月球上可以跳得比較高。','1969 年，阿波羅 11 號花了大約 3 天飛到月球。']},
+ {k:'mars',n:'火星',i:'🔴',fuel:16,days:200,rad:0,air:1,pearls:30,part:'隔熱瓦甲',
+  dist:'最近的時候大約 5,600 萬公里',cmp:'差不多 150 個「地球到月球」',trip:'毅力號探測車飛了大約 7 個月',
+  facts:['火星紅紅的，是因為土裡有很多鐵鏽（氧化鐵）。','火星離地球最近的時候大約 5,600 萬公里，差不多是 150 個地球到月球的距離。','毅力號探測車 2020 年出發，飛了大約 7 個月（203 天）才到火星。','火星的空氣很稀薄，大部分是二氧化碳，人要穿太空衣才能呼吸。重力大約是地球的 3 分之 1。']},
+ {k:'europa',n:'木衛二',i:'🧊',fuel:26,days:1800,rad:1,air:0,pearls:40,part:'太陽能板翼',
+  dist:'木星最近的時候大約 5 億 9 千萬公里',cmp:'差不多 1,500 個「地球到月球」',trip:'朱諾號飛了大約 5 年才到木星',
+  facts:['木衛二是木星的衛星，表面是一層冰。科學家認為冰的下面有一大片鹹鹹的海洋。','木星附近的輻射很強。朱諾號把重要的電腦放在鈦金屬做的箱子裡保護起來。','朱諾號 2011 年出發，飛了大約 5 年才到木星。','木星最近的時候離地球大約 5 億 9 千萬公里，差不多是 1,500 個地球到月球的距離。']},
+ {k:'titan',n:'土衛六',i:'🪐',fuel:32,days:2450,rad:0,air:1,pearls:50,part:'火箭推進尾',deco:'ringlamp',
+  dist:'土星最近的時候大約 12 億公里',cmp:'差不多 3,000 個「地球到月球」',trip:'卡西尼號飛了將近 7 年才到土星',
+  facts:['土衛六是土星最大的衛星，有一層很厚的大氣，地面的氣壓比地球還大。','土衛六上有湖和河，可是裡面不是水，是很冷很冷的液態甲烷和乙烷。','卡西尼號 1997 年出發，飛了將近 7 年才到土星；2005 年，惠更斯號用降落傘降落在土衛六上。','土星的環是很多很多冰塊和石頭，一起繞著土星轉。']}];
+const SHIP_REPEAT=5,SHIP_DUST_MAX=10,SHIP_OCEAN=5;
+// 船員的科學屬性（基因實驗室的零件）會幫忙；龍的超能力是想像的，旁邊的道理是真的
+const SHIP_PERK={
+ heat:{i:'🔥',n:'龍火預熱',s:'推力多 1 成',t:'引擎推力多 1 成（龍的超能力，想像的）'},
+ elec:{i:'⚡',n:'電漿幫忙',s:'推力多 5 噸',t:'推力多 5 噸（想像的）'},
+ cold:{i:'❄️',n:'吹冰保冷',s:'液態氫不用保冷箱（少 6 噸）',t:'液態氫不用保冷箱，少 6 噸（液態氫真的要冷到零下 253 度）'},
+ metal:{i:'⚙️',n:'合金補船',s:'船身輕 4 分之 1',t:'船身輕 4 分之 1（想像的）'},
+ magnet:{i:'🧲',n:'磁力防護罩',s:'擋住輻射，不用帶防護罩',t:'擋住輻射，不用帶 8 噸的防護罩（地球的磁場真的會擋住太陽吹來的帶電粒子）'},
+ air:{i:'🪽',n:'空氣煞車',s:'火星、土衛六少用 3 格燃料',t:'有大氣的地方（火星、土衛六）用空氣和降落傘減速，少用 3 格燃料（真的）'},
+ light:{i:'🌈',n:'溫室燈',s:'太空菜園輕 4 噸',t:'用自己的光照太空菜園，菜園不用帶燈，少 4 噸（植物要照光才會長，真的）'},
+ glow:{i:'✨',n:'溫室燈',s:'太空菜園輕 4 噸',t:'用自己的光照太空菜園，菜園不用帶燈，少 4 噸（植物要照光才會長，真的）'},
+ water:{i:'🌊',n:'冰下潛水',s:'木衛二、土衛六多 5 顆珍珠',t:'到了有海或湖的地方（木衛二、土衛六）可以潛下去看看，多 5 顆珍珠'}};
+const SHIP_DEF={name:'Rex 一號',hull:'phoenix',eng:1,fuel:'solid',tanks:1,cargo:0,life:0,shield:0,crew:[],dest:'moon'};
+const PART=P.SF_PART||{},CATS=Object.keys(PART);
+const clampI=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
+const cleanName=s=>String(s==null?'':s).replace(/[<>&"'`\\\n\r\t]/g,'').trim().slice(0,SHIP_NAME_MAX);
+const cleanTxt=(s,n)=>String(s==null?'':s).replace(/[<>&"'`\\]/g,'').replace(/[\r\t]/g,' ').trim().slice(0,n);
+function hullOf(k){return SHIP_HULL.find(h=>h.k===k)||SHIP_HULL[0];}
+function destOf(k){return SHIP_DEST.find(d=>d.k===k)||null;}
+function partOf(cat,k){const L=PART[cat]||[];return L.find(p=>p.k===k)||L[0]||{k:'',n:'',w:0};}
+function engOf(k){return SHIP_FUEL[k]||SHIP_FUEL.solid;}
+// 設計：舊的欄位照 v23，新的欄位沒有就用每一類的第一個（不加重量）
+function shipDesign(d,nover){d=d&&typeof d==='object'?d:{};const o={};
+ o.name=cleanName(d.name)||SHIP_DEF.name;o.hull=SHIP_HULL.some(h=>h.k===d.hull)?d.hull:SHIP_DEF.hull;
+ o.fuel=SHIP_FUEL[d.fuel]?d.fuel:SHIP_DEF.fuel;
+ o.eng=engOf(o.fuel).one?1:clampI(d.eng==null?SHIP_DEF.eng:d.eng,SHIP_ENG.min,SHIP_ENG.max);
+ o.tanks=clampI(d.tanks==null?SHIP_DEF.tanks:d.tanks,SHIP_TANK.min,SHIP_TANK.max);o.cargo=clampI(d.cargo,0,SHIP_CARGO.length-1);o.life=clampI(d.life,0,SHIP_LIFE.length-1);
+ for(const c of ['cockpit','wing','core','armor','cool'])o[c]=(PART[c]||[]).some(p=>p.k===d[c])?d[c]:((PART[c]||[])[0]||{}).k;
+ const okSp=k=>(PART.sp||[]).some(p=>p.k===k),okAdd=k=>(PART.add||[]).some(p=>p.k===k);
+ const sp=[];for(const k of (Array.isArray(d.sp)?d.sp:[]))if(okSp(k)&&!sp.includes(k)&&sp.length<(P.SF_SP_MAX||3))sp.push(k);
+ if(d.shield&&!sp.includes('shield')&&!Array.isArray(d.sp)){sp.unshift('shield');}
+ o.sp=sp;o.shield=sp.includes('shield')?1:0;
+ o.add=[];for(const k of (Array.isArray(d.add)?d.add:[]))if(okAdd(k)&&!o.add.includes(k))o.add.push(k);
+ const seen={};o.crew=(Array.isArray(d.crew)?d.crew:[]).map(x=>x|0).filter(x=>x>=0&&!seen[x]&&(seen[x]=1)).slice(0,seatsOf(o)-2);
+ o.dest=destOf(d.dest)?d.dest:SHIP_DEF.dest;
+ if(!nover){o.vers=(Array.isArray(d.vers)?d.vers:[]).filter(v=>v&&typeof v==='object'&&v.d).slice(-(P.SF_VER_MAX||20)).map(v=>{const r={at:+v.at||0,d:shipDesign(v.d,true),why:cleanTxt(v.why,16)};if(v.talk)r.talk=cleanTxt(v.talk,P.SF_TALK_MAX||200);return r;});}
+ return o;}
+function seatsOf(d){return hullOf(d.hull).seats+(partOf('cockpit',d.cockpit).seats|0);}
+// 船員：Rex、Lambo 一定在船上；其他是自己設計的龍（id），0 是實驗室小龍（沒有特別屬性）
+function crewTags(design,genes){const t=[];for(const id of design.crew){const g=id&&(genes||[]).find(q=>q&&q.id===id);if(!g)continue;for(const x of (H&&H.geneTags?H.geneTags(g):[]))if(!t.includes(x))t.push(x);}return t;}
+function crewValid(design,genes){return design.crew.filter(id=>id===0||(genes||[]).some(q=>q&&q.id===id));}
+function hasSp(d,k){return d.sp.includes(k)||hullOf(d.hull).sp===k||(k==='shield'&&!!hullOf(d.hull).shield);}
+const SUN=k=>(P.SF_SUN||{})[k]==null?1:P.SF_SUN[k];
+function shipStats(d0,genes){const d=shipDesign(d0,true);d.crew=crewValid(d,genes);const h=hullOf(d.hull),F=engOf(d.fuel),C=SHIP_CARGO[d.cargo],L=SHIP_LIFE[d.life],D=destOf(d.dest);
+ const tags=crewTags(d,genes),has=k=>tags.includes(k),perks=[];
+ const crewN=2+d.crew.length;
+ const pc=partOf('cockpit',d.cockpit),pw=partOf('wing',d.wing),pk=partOf('core',d.core),pa=partOf('armor',d.armor),pl=partOf('cool',d.cool);
+ const sps=d.sp.map(k=>partOf('sp',k)),adds=d.add.map(k=>partOf('add',k));
+ const W={hull:h.w,eng:d.eng*(F.ew||SHIP_ENG.w),tanks:d.tanks*SHIP_TANK.w,cold:F.cold|0,cargo:C.w,life:L.w,shield:d.shield&&!h.shield?SHIP_SHIELD_W:0,crew:d.crew.length*SHIP_CREW_W,
+  cockpit:pc.w|0,wing:pw.w|0,core:pk.w|0,armor:pa.w|0,cool:pl.w|0,sp:sps.filter(p=>p.k!=='shield').reduce((a,p)=>a+(p.w|0),0),add:adds.reduce((a,p)=>a+(p.w|0),0)};
+ if(has('metal')){W.hull=Math.round(h.w*.75);perks.push('metal');}
+ if(F.cold&&has('cold')){W.cold=0;perks.push('cold');}
+ if(d.life===2&&(has('light')||has('glow'))){W.life-=4;perks.push(has('light')?'light':'glow');}
+ const weight=Object.values(W).reduce((a,b)=>a+b,0);
+ let per=F.thr,thrust=d.eng*per;if(has('heat')){thrust=Math.round(thrust*1.1);perks.push('heat');}if(has('elec')){thrust+=5;perks.push('elec');}
+ const boost=hasSp(d,'booster')?(partOf('sp','booster').thr|0):0;thrust+=boost;
+ const sail=!!F.sun,sun=SUN(d.dest);
+ const fuel=sail?0:d.tanks*F.cell;let need=D.fuel;if(D.air&&has('air')){need-=3;perks.push('air');}
+ const radNeed=!!D.rad||!!F.rad||!!pk.rad;const radOk=!radNeed||!!d.shield||!!h.shield||has('magnet');if(radNeed&&has('magnet'))perks.push('magnet');
+ if(has('water')&&(d.dest==='europa'||d.dest==='titan'))perks.push('water');
+ const days=sail?D.days*2:D.days;
+ const perDay=L.pd,food=crewN*perDay*days,store=C.s;
+ // 🌡️ 熱：發熱 ≤ 散熱；🔋 電：用電 ≤ 供電
+ const iceOk=!pl.needTag||has(pl.needTag);
+ const heat=1+(pk.heat|0)+(F.heat|0)*d.eng+(L.heat|0)+adds.reduce((a,p)=>a+(p.heat|0),0);
+ const coolN=(iceOk?(pl.cool|0):4)+(pw.cool|0);
+ const solar=Math.round((pw.solar|0)*sun);
+ const pwGen=(pk.gen|0)+solar+(F.gen|0);
+ const pwUse=1+(L.pw|0)+(F.pw|0)*d.eng+(pc.pw|0)+sps.reduce((a,p)=>a+(p.pw|0),0)+adds.reduce((a,p)=>a+(p.pw|0),0)+(pl.pw|0);
+ const checks={phys:thrust>weight,math:sail?sun>=.4:fuel>=need,bio:store>=food,safe:radOk,heat:heat<=coolN,power:pwUse<=pwGen};
+ const st={d,hull:h,F,C,L,D,tags,perks,crewN,W,weight,thrust,boost,per,fuel,need,perDay,food,store,days,sail,sun,radNeed,radOk,heat,coolN,iceOk,solar,pwGen,pwUse,checks,
+  parts:{cockpit:pc,wing:pw,core:pk,armor:pa,cool:pl},sps,adds,
+  ok:Object.values(checks).every(Boolean),tw:weight?thrust/weight:0};
+ st.idx=shipIdx(st,d.dest);return st;}
+// 4 個性能指數（遊戲數字，只用來比較，不擋發射）；env 是在哪裡（有空氣，機翼才有用）
+function envOf(k){return (P.SF_ENV||[]).find(e=>e.k===k)||{k,air:(destOf(k)||{}).air||0,g:1};}
+function shipIdx(st,env){const E=envOf(env),d=st.d,pc=st.parts.cockpit,pw=st.parts.wing,pa=st.parts.armor;
+ const engT=st.thrust-st.boost;
+ const speed=Math.max(0,Math.min(100,Math.round((engT-st.weight)/Math.max(1,st.weight)*100)));
+ const prot=Math.min(100,(pa.hit|0)*15+(pc.prot|0)*5+(hasSp(d,'shield')?20:0));
+ const range=st.sail?999:Math.round(st.fuel*3000/Math.max(1,st.weight)/10)*10;
+ const airOn=E.air>0;
+ const man=Math.max(0,Math.min(100,Math.round(Math.min(3,engT/Math.max(1,st.weight))*20+(hasSp(d,'rcs')?30:0)+((pc.view|0)>=4?10:0)+(airOn?(pw.lift|0)*10+(pw.man|0):0))));
+ return {speed,prot,range,man,air:airOn,env:E.k};}
+// 下一步要改什麼（給 💡 提示和發射檢查；順序照 v23，再加熱和電）
+const CHECK_ORDER=['math','bio','safe','phys','heat','power'];
+function firstBad(st){return CHECK_ORDER.find(k=>!st.checks[k])||null;}
+function shipHint(st){const d=st.d,k=firstBad(st);
+ if(k==='math')return st.sail?{tab:'eng',k,t:'太陽帆要靠陽光推。'+st.D.n+'離太陽太遠，陽光太弱了，換一種引擎吧。'}:{tab:'fuel',k,t:'燃料不夠：'+d.tanks+' 箱 × '+st.F.cell+' 格 = '+st.fuel+' 格，飛到'+st.D.n+'要 '+st.need+' 格。多加 '+Math.ceil((st.need-st.fuel)/Math.max(1,st.F.cell))+' 箱燃料，或換一箱格數比較多的燃料。'};
+ if(k==='bio')return {tab:'life',k,t:'補給不夠：'+st.crewN+' 位 × '+st.perDay+' 份 × '+st.days+' 天 = '+st.food+' 份，補給倉只有 '+st.store+' 份。換大一點的補給倉，或裝回收機和溫室，讓每人每天要帶的變少'+(d.crew.length?'；也可以少帶一條龍':'')+'。'};
+ if(k==='safe')return {tab:'sp',k,t:(st.D.rad?'木星附近的輻射很強':st.F.rad?st.F.n+'會放出輻射':'核分裂爐會放出輻射')+'，要裝輻射防護罩，或帶一條有 🧲 磁場屬性的龍。'};
+ if(k==='phys')return {tab:'eng',k,t:'太重了飛不起來：推力 '+st.thrust+' 噸，重量 '+st.weight+' 噸。推力要比重量大：'+(st.F.boost&&!st.boost?st.F.n+'推力很小，要在特殊功能裝助推器，送它上太空。':'多加 '+Math.max(1,Math.ceil((st.weight+1-st.thrust)/Math.max(1,st.per)))+' 具引擎，或讓船輕一點。')};
+ if(k==='heat')return {tab:'cool',k,t:'太熱了：發熱 '+st.heat+'，散熱只有 '+st.coolN+'。'+(st.iceOk?'':'冰龍冷卻要船上有一條 ❄️ 的龍。')+'換散熱多一點的散熱系統、裝散熱板翼，或換發熱少一點的核心。'};
+ if(k==='power')return {tab:'core',k,t:'電不夠：用電 '+st.pwUse+'，供電只有 '+st.pwGen+'。換供電多一點的能源核心，或拿掉用電的東西。'+(st.parts.wing.solar&&st.sun<.4?'這裡離太陽太遠，太陽能板發不太出電。':'')};
+ return {tab:'dest',k:null,t:'全部準備好了！按「🚀 發射」。'};}
+// Lambo 五階段：stage 1 問問題、2 指出兩個數字、3 給兩個方向、4 只改一個再試、5（成功後）說說看為什麼成功；easy 直接到 3 而且說數字
+function lamboHint(st,stage,easy){const k=firstBad(st);if(!k)return {k:null,stage:5,t:'成功了！你可以說說看，為什麼這次成功了嗎？',tab:null};
+ const Hn=(P.SF_HINT||{})[k]||{n:k,dir:['',''],tab:['dest','dest']};let s=Math.max(1,Math.min(4,stage|0||1));if(easy&&s<3)s=3;
+ const nums={phys:'推力 '+st.thrust+'、重量 '+st.weight,math:st.sail?'陽光只有地球的 '+Math.round(st.sun*100)+'%':'燃料 '+st.fuel+' 格、要 '+st.need+' 格',bio:'要帶 '+st.food+' 份、補給倉 '+st.store+' 份',
+  safe:'要防輻射、現在沒有防護',heat:'發熱 '+st.heat+'、散熱 '+st.coolN,power:'用電 '+st.pwUse+'、供電 '+st.pwGen}[k];
+ const t=s===1?'你有發現哪個數字跟你想的不一樣嗎？':s===2?'我們來看看 '+Hn.n+'：'+nums+'。':s===3?'如果'+Hn.dir[0]+'，或是'+Hn.dir[1]+'，會發生什麼事？'+(easy?'（'+nums+'）':''):'我們只改一個零件，再測試一次。';
+ return {k,stage:s,t,tab:s>=3?Hn.tab[0]:null,show:s>=4||easy?shipHint(st).t:null};}
+// 兩個版本比一比：改了哪些零件、哪些數字跟著變（Lambo 工程師測試報告）
+function catName(c){const T=(P.SF_TABS||[]).find(x=>x[0]===c);return T?T[2]:c;}
+function partName(d,c){if(c==='hull')return hullOf(d.hull).n;if(c==='eng')return engOf(d.fuel).n+' × '+d.eng;if(c==='fuel')return d.tanks+' 箱燃料';if(c==='life')return SHIP_LIFE[d.life].n+'、'+SHIP_CARGO[d.cargo].n+(d.add.length?'、'+d.add.map(k=>partOf('add',k).n).join('、'):'');
+ if(c==='sp')return d.sp.length?d.sp.map(k=>partOf('sp',k).n).join('、'):'沒有特殊功能';if(c==='crew')return (2+d.crew.length)+' 位船員';if(c==='dest')return destOf(d.dest).n;return partOf(c,d[c]).n;}
+function diffCats(a,b){const o=[];const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const F={hull:['hull'],cockpit:['cockpit'],wing:['wing'],eng:['fuel','eng'],fuel:['tanks'],core:['core'],armor:['armor'],cool:['cool'],sp:['sp'],life:['life','cargo','add'],crew:['crew'],dest:['dest']};
+ for(const c in F)if(F[c].some(f=>!same(a[f],b[f])))o.push(c);return o;}
+function shipCompare(stA,stB){const ch=diffCats(stA.d,stB.d);const L=[];
+ if(!ch.length)return {ch,t:'兩個版本一模一樣。'};
+ L.push('這次改了：'+ch.map(c=>catName(c)+'（'+partName(stA.d,c)+' → '+partName(stB.d,c)+'）').join('、')+'。');
+ const dw=stB.weight-stA.weight,dt=stB.thrust-stA.thrust;
+ if(dw||dt)L.push((dt?'推力從 '+stA.thrust+' 變 '+stB.thrust:'推力一樣')+'，'+(dw?'重量從 '+stA.weight+' 變 '+stB.weight:'重量一樣')+'。');
+ const IX=[['speed','🚀 速度'],['prot','🛡️ 防護'],['range','🛰️ 航程'],['man','🎮 機動']];
+ const mv=IX.filter(([k])=>stA.idx[k]!==stB.idx[k]).map(([k,n])=>n+'從 '+stA.idx[k]+' 變 '+stB.idx[k]);if(mv.length)L.push('所以'+mv.join('，')+'。');
+ const nb=Object.keys(stB.checks).filter(k=>stA.checks[k]&&!stB.checks[k]),ng=Object.keys(stB.checks).filter(k=>!stA.checks[k]&&stB.checks[k]);
+ const nm=k=>((P.SF_HINT||{})[k]||{n:k}).n;if(ng.length)L.push('✅ '+ng.map(nm).join('、')+' 過了。');if(nb.length)L.push('⚠️ '+nb.map(nm).join('、')+' 變成不過。');
+ L.push(stB.idx.speed>=stA.idx.speed&&stB.idx.prot<stA.idx.prot?'你想讓它更快，還是更安全？':stB.idx.prot>stA.idx.prot&&stB.idx.speed<stA.idx.speed?'它變安全了，可是變慢了。你覺得哪一個比較重要？':'你覺得這樣改比較好嗎？');
+ return {ch,t:L.join('\n')};}
+// ---------- 解鎖條件（科技樹）：parts.js 每個零件的 lock ----------
+function lockOk(S,L,all){if(all||(typeof window!=='undefined'&&window.__ALLPARTS))return true;if(!L||L==='start')return true;S=S||{};
+ const sh=S.ship||{};
+ if(typeof L==='string')return ((sh.trips||{})[L]|0)>0; // 舊的寫法：飛到過
+ if(L.all)return L.all.every(x=>lockOk(S,x));if(L.any)return L.any.some(x=>lockOk(S,x));
+ if(L.trip)return ((sh.trips||{})[L.trip]|0)>0;if(L.fly)return !!(sh.fly&&sh.fly[L.fly]);
+ if(L.asm)return !!(sh.asm&&sh.asm.done&&sh.asm.done[L.asm-1]);
+ if(L.disc)return !!(H&&H.discDone&&S.disc&&S.disc.found&&H.discDone(S.disc,L.disc));
+ if(L.tag)return (S.genes||[]).some(g=>H&&H.geneTags&&H.geneTags(g).includes(L.tag));
+ if(L.tech)return techAll(S).filter(x=>x.tier!=='f'&&!(x.lock&&x.lock.tech)).every(x=>lockOk(S,x.lock));
+ return false;}
+function lockText(L){if(!L||L==='start')return '一開始就有';if(typeof L==='string'){const D=destOf(L);return '星艦飛到'+(D?D.n:L);}
+ if(L.all)return L.all.map(lockText).join('，而且');if(L.any)return L.any.map(lockText).join('，或');
+ if(L.trip){const D=destOf(L.trip);return '星艦飛到'+(D?D.n:L.trip);}if(L.fly){const M=(P.SF_MISSION||[]).find(m=>m.k===L.fly);return '🛫 試飛中心完成「'+(M?M.n:L.fly)+'」';}
+ if(L.asm){const A=(P.SF_ASM||[])[L.asm-1];return '🏭 總裝工廠過第 '+L.asm+' 關'+(A?'「'+A.n+'」':'');}
+ if(L.disc){const g=H&&H.DISC_GAME&&H.DISC_GAME[L.disc];return '🔬 探索實驗室完成「'+(g?g.n:L.disc)+'」';}
+ if(L.tag){const t=H&&H.DTAG&&H.DTAG[L.tag];return '設計一條有 '+(t?t.i+' '+t.n:L.tag)+' 屬性的龍';}
+ if(L.tech)return '所有 🟢 現實科學和 🟡 實驗性科技都解鎖';return '還沒開放';}
+// 科技樹的每一格：全部零件、引擎、船身、維生方式
+function techAll(){const o=[];for(const c of CATS)for(const p of PART[c])o.push({cat:c,k:p.k,n:p.n,i:p.i,tier:p.tier||'r',lock:p.lock});
+ for(const k of SHIP_FUEL_KEYS){const F=SHIP_FUEL[k];o.push({cat:'eng',k,n:F.n,i:F.i,tier:F.tier||'r',lock:F.lock});}
+ SHIP_LIFE.forEach((L,i)=>o.push({cat:'life',k:i,n:L.n,i:L.i,tier:L.tier||'r',lock:L.lock}));
+ for(const h of SHIP_HULL)o.push({cat:'hull',k:h.k,n:h.n,i:'🛸',tier:'r',lock:h.lock||'start'});return o;}
+function partOpen(S,cat,k,all){if(cat==='hull')return shipHullOpen(S,k,all);if(cat==='eng'){const F=SHIP_FUEL[k];return !!F&&lockOk(S,F.lock,all);}if(cat==='life'){const L=SHIP_LIFE[k];return !!L&&lockOk(S,L.lock,all);}
+ const p=(PART[cat]||[]).find(x=>x.k===k);return !!p&&lockOk(S,p.lock,all);}
+// 設計裡有沒有還沒解鎖的零件（孵龍站給獎品前檢查）；回傳第一個沒解鎖的
+function shipLocked(S,d0,all){const d=shipDesign(d0,true);const L=[['hull',d.hull],['eng',d.fuel],['life',d.life]];for(const c of ['cockpit','wing','core','armor','cool'])L.push([c,d[c]]);for(const k of d.sp)L.push(['sp',k]);for(const k of d.add)L.push(['add',k]);
+ for(const [c,k] of L)if(!partOpen(S,c,k,all))return {cat:c,k};return null;}
+// 存檔
+function shipOf(S){if(!S.ship||typeof S.ship!=='object'||S.ship.v!==SHIP_VER)S.ship=shipClean(S.ship);return S.ship;}
+function shipClean(o){o=o&&typeof o==='object'?o:{};const r={v:SHIP_VER,designs:[],cur:0,trips:{},first:{},launches:Math.max(0,o.launches|0),dust:Math.max(0,o.dust|0),fly:{},flyN:{},land:Math.max(0,o.land|0),asm:{done:{},prog:{}},build:{},built:{},talked:{},drive:clampI(o.drive,0,2),pro:o.pro?1:0,lv:{done:{},d:{},b:{},g:{}}};
+ const lv=o.lv&&typeof o.lv==='object'?o.lv:{};for(let i=0;i<20;i++){if(lv.done&&lv.done[i])r.lv.done[i]=1;if(lv.g&&lv.g[i])r.lv.g[i]=1;if(lv.d&&lv.d[i]&&typeof lv.d[i]==='object')r.lv.d[i]=shipDesign(lv.d[i]);if(lv.b&&Array.isArray(lv.b[i]))r.lv.b[i]=lv.b[i].map(String).slice(0,20).map(s=>s.slice(0,12));}
+ r.designs=(Array.isArray(o.designs)?o.designs:[]).slice(0,SHIP_SLOTS).map(x=>shipDesign(x));if(!r.designs.length)r.designs.push(shipDesign(SHIP_DEF));
+ r.cur=clampI(o.cur,0,r.designs.length-1);
+ for(const D of SHIP_DEST){r.trips[D.k]=Math.max(0,(o.trips&&o.trips[D.k])|0);if(o.first&&o.first[D.k])r.first[D.k]=1;}
+ for(const M of P.SF_MISSION||[]){if(o.fly&&o.fly[M.k])r.fly[M.k]=1;const n=Math.max(0,(o.flyN&&o.flyN[M.k])|0);if(n)r.flyN[M.k]=n;}
+ const A=o.asm&&typeof o.asm==='object'?o.asm:{};(P.SF_ASM||[]).forEach((L,i)=>{if(A.done&&A.done[i])r.asm.done[i]=1;const pg=A.prog&&A.prog[i];if(pg&&typeof pg==='object')r.asm.prog[i]=asmProgClean(pg);});
+ for(let i=0;i<SHIP_SLOTS;i++){const b=o.build&&o.build[i];if(b&&typeof b==='object')r.build[i]={mode:(P.SF_BUILD_MODES||[]).some(m=>m.k===b.mode&&m.open)?b.mode:'manual',sig:String(b.sig||'').slice(0,400),step:Math.max(0,b.step|0),placed:(Array.isArray(b.placed)?b.placed:[]).map(String).slice(0,80).map(s=>s.slice(0,24)),miss:Math.max(0,b.miss|0)};
+  if(o.built&&o.built[i])r.built[i]=Math.max(1,o.built[i]|0);if(o.talked&&o.talked[i])r.talked[i]=1;}
+ return r;}
+function asmProgClean(p){const ok=s=>(Array.isArray(s)?s:[]).map(String).filter(x=>/^[A-Z]$/.test(x)||/^[a-z]+$/.test(x)).slice(0,P.SF_PROG_MAX||24);return {main:ok(p.main),loop:ok(p.loop),order:ok(p.order),pick:(Array.isArray(p.pick)?p.pick:[]).map(x=>x|0).filter(x=>x>=0&&x<20).slice(0,20)};}
+function shipDestOpen(S,k,all){const i=SHIP_DEST.findIndex(d=>d.k===k);if(i<0)return false;if(all||i===0)return true;const T=S&&S.ship&&S.ship.trips||{};return (T[SHIP_DEST[i-1].k]|0)>0;}
+function shipHullOpen(S,k,all){const h=SHIP_HULL.find(x=>x.k===k);if(!h)return false;if(!h.lock||all)return true;return lockOk(S,h.lock);}
+// 工廠存檔：收設計（含版本）、組裝進度、程式、駕駛方式（飛行紀錄、獎品只有孵龍站自己算）
+function shipApply(S,o){if(!o||typeof o!=='object')return false;const T=shipOf(S);const c=shipClean({designs:o.designs,cur:o.cur,asm:{prog:o.asmProg},build:o.build,drive:o.drive,pro:o.pro,lv:o.lv});T.designs=c.designs;T.cur=c.cur;
+ for(const i in c.asm.prog)T.asm.prog[i]=c.asm.prog[i];for(const i in c.build)T.build[i]=c.build[i];if(o.drive!=null)T.drive=c.drive;if(o.pro!=null)T.pro=c.pro;if(o.lv)T.lv=c.lv;return true;}
+// 飛完一趟：孵龍站再用同一份規則檢查一次才給獎品
+function shipTrip(S,dest,design,dust,all){const D=destOf(dest);if(!D)return null;if(!shipDestOpen(S,dest,all))return null;const d=shipDesign(Object.assign({},design,{dest}),true);
+ if(!shipHullOpen(S,d.hull,all))return null;if(shipLocked(S,d,all))return null;const st=shipStats(d,S.genes||[]);if(!st.ok)return null;
+ const T=shipOf(S),first=!T.first[dest],dz=clampI(dust,0,SHIP_DUST_MAX);let pearls=first?D.pearls:SHIP_REPEAT;pearls+=dz;
+ const ocean=st.perks.includes('water');if(ocean)pearls+=SHIP_OCEAN;
+ const rw={dest,first,pearls,dust:dz,ocean,part:null,deco:[],hull:null,crewN:st.crewN,days:st.days,name:d.name};
+ T.trips[dest]=(T.trips[dest]|0)+1;T.launches++;T.dust+=dz;S.pearls+=pearls;
+ if(H&&H.journalAdd)H.journalAdd(S,'ship','🚀「'+d.name+'」載 '+st.crewN+' 位船員飛到'+D.n+'（'+st.days+' 天）');
+ if(T.launches===1){rw.deco.push('rocket');}
+ if(first){T.first[dest]=1;if(D.deco)rw.deco.push(D.deco);
+  if(D.part){if(H&&H.discOf){const X=H.discOf(S);if(!X.parts['ship_'+dest]){X.parts['ship_'+dest]=1;rw.part=D.part;if(H.journalAdd)H.journalAdd(S,'part','🧬 解鎖新零件「'+D.part+'」');}}}
+  if(dest==='titan'){rw.hull='合體號';if(H&&H.journalAdd)H.journalAdd(S,'part','🚀 解鎖新船身「合體號」');}}
+ if(rw.deco.length&&H&&H.townOf){const TW=H.townOf(S);for(const k of rw.deco)TW.bag[k]=(TW.bag[k]|0)+1;}
+ return rw;}
+// ---------- 🛫 試飛任務 ----------
+function missionOf(k){return (P.SF_MISSION||[]).find(m=>m.k===k)||null;}
+function flyOpen(S,k,all){const M=missionOf(k);if(!M)return false;if(all||!M.after)return true;return !!(S&&S.ship&&S.ship.fly&&S.ship.fly[M.after]);}
+// 任務還缺什麼：回傳缺的那幾組（每組任一個就可以）
+function flyMissing(st,M){return (M.need||[]).filter(g=>!g.some(k=>hasSp(st.d,k)||st.d.add.includes(k)));}
+function flyNeedText(g){return g.map(k=>{const p=(PART.sp||[]).find(x=>x.k===k)||(PART.add||[]).find(x=>x.k===k);return p?p.i+' '+p.n:k;}).join(' 或 ');}
+function flyReady(S,k,design,genes,all){const M=missionOf(k);if(!M)return {ok:false,why:'沒有這個任務'};const d=shipDesign(Object.assign({},design,{dest:M.dest}),true);const st=shipStats(d,genes||[]);
+ const miss=flyMissing(st,M);if(!st.ok){const h=shipHint(st);return {ok:false,st,why:'這艘船還沒通過飛到'+destOf(M.dest).n+'的發射檢查：'+h.t,tab:h.tab};}
+ if(miss.length)return {ok:false,st,why:'這個任務要裝：'+miss.map(flyNeedText).join('，還有 '),tab:'sp'};return {ok:true,st};}
+// 完成任務：孵龍站再檢查一次才給獎品；self=自己降落或起飛（不是自動駕駛）
+function shipFly(S,k,design,self,all){const M=missionOf(k);if(!M||!flyOpen(S,k,all))return null;const d=shipDesign(design,true);if(!shipHullOpen(S,d.hull,all)||shipLocked(S,d,all))return null;
+ const r=flyReady(S,k,d,S.genes||[],all);if(!r.ok)return null;const T=shipOf(S),first=!T.fly[k];const pearls=first?M.pearls:(P.SF_FLY_REPEAT|0);
+ T.fly[k]=1;T.flyN[k]=(T.flyN[k]|0)+1;if(self)T.land++;S.pearls+=pearls;
+ if(H&&H.journalAdd)H.journalAdd(S,'shipfly','🛫「'+d.name+'」完成試飛「'+M.n+'」'+(self?'（自己駕駛）':'（自動駕駛）'));
+ const un=first?techAll(S).filter(x=>x.lock&&x.lock.fly===k).map(x=>x.n):[];if(un.length&&H&&H.journalAdd)H.journalAdd(S,'part','🌳 解鎖：'+un.join('、'));
+ return {k,first,pearls,self:!!self,unlock:un};}
+// ---------- 🏭 總裝工廠（關卡的執行器在 ship/asm.js） ----------
+function shipAsm(S,i,prog,all){i=i|0;const L=(P.SF_ASM||[])[i];if(!L||!H.asmCheck)return null;const T=shipOf(S);
+ if(!all&&i>0&&!T.asm.done[i-1])return null;const pg=asmProgClean(prog||{});const r=H.asmCheck(L,pg);if(!r.ok)return null;
+ const first=!T.asm.done[i];T.asm.done[i]=1;T.asm.prog[i]=pg;const pearls=first?(P.SF_ASM_FIRST|0):(P.SF_ASM_REPEAT|0);S.pearls+=pearls;
+ if(first&&H&&H.journalAdd)H.journalAdd(S,'shipasm','🏭 總裝工廠第 '+(i+1)+' 關「'+L.n+'」：學會'+L.learn);
+ const un=first?techAll(S).filter(x=>x.lock&&x.lock.asm===i+1).map(x=>x.n):[];if(un.length&&H&&H.journalAdd)H.journalAdd(S,'part','🌳 解鎖：'+un.join('、'));
+ return {i,first,pearls,unlock:un};}
+// 一步一步組自己的星艦：設計的「簽名」變了就要重新組
+function shipSig(d0){const d=shipDesign(d0,true);return [d.hull,d.cockpit,d.wing,d.fuel,d.eng,d.tanks,d.core,d.armor,d.cool,d.sp.join('+'),d.life,d.cargo,d.add.join('+')].join('|');}
+// 組好了：設計要通過全部檢查才能蓋出廠章（模型放進龍龍鎮倉庫）
+function shipBuilt(S,slot,design,mode,all){slot=slot|0;if(slot<0||slot>=SHIP_SLOTS)return null;const d=shipDesign(design,true);if(!shipHullOpen(S,d.hull,all)||shipLocked(S,d,all))return null;
+ const st=shipStats(d,S.genes||[]);if(!st.ok)return null;const T=shipOf(S),first=!T.built[slot];T.built[slot]=(T.built[slot]|0)+1;
+ const pearls=first?(P.SF_BUILD_FIRST|0):0;S.pearls+=pearls;const M=(P.SF_BUILD_MODES||[]).find(m=>m.k===mode);
+ if(H&&H.journalAdd)H.journalAdd(S,'shipbuild','🏭「'+d.name+'」組好出廠了'+(M?'（'+M.n+'）':''));
+ let deco=null;if(first&&H&&H.townOf&&H.TDECO&&H.TDECO.shipmodel){const TW=H.townOf(S);TW.bag.shipmodel=(TW.bag.shipmodel|0)+1;deco='shipmodel';}
+ if(T.build[slot])T.build[slot]={mode:T.build[slot].mode,sig:'',step:0,placed:[],miss:0};
+ return {slot,first,pearls,deco,name:d.name};}
+// 🎤 工程師發表會：記進日誌；每艘設計第一次發表多 5 顆珍珠
+function shipTalk(S,slot,text,ver){slot=slot|0;if(slot<0||slot>=SHIP_SLOTS)return null;const t=cleanTxt(text,P.SF_TALK_MAX||200);if(!t)return null;const T=shipOf(S);const d=T.designs[slot]||T.designs[0];
+ const first=!T.talked[slot];T.talked[slot]=1;const pearls=first?(P.SF_TALK_FIRST|0):0;S.pearls+=pearls;
+ if(H&&H.journalAdd)H.journalAdd(S,'shiptalk','🎤 Rex 發表了「'+d.name+'」'+(ver?'第 '+(ver|0)+' 版':'')+'：'+t.slice(0,50));
+ return {slot,first,pearls};}
+// 版本：存一份快照（最多 20 個；有發表會的版本先留著）
+function shipSnap(design,why,talk){const d=design;if(!Array.isArray(d.vers))d.vers=[];const snap=shipDesign(d,true);const last=d.vers[d.vers.length-1];
+ if(last&&!talk&&JSON.stringify(last.d)===JSON.stringify(snap))return last;const v={at:Date.now(),d:snap,why:cleanTxt(why,16)};if(talk)v.talk=cleanTxt(talk,P.SF_TALK_MAX||200);d.vers.push(v);
+ const MAX=P.SF_VER_MAX||20;while(d.vers.length>MAX){const i=d.vers.findIndex(x=>!x.talk);d.vers.splice(i<0?0:i,1);}return v;}
+// 🎯 我想試試看：星艦工廠的新目標
+function shipGoalOpts(S){const T=(S&&S.ship)||{};const o=[];if(!T.fly||!Object.keys(T.fly).length)o.push({id:'ship:fly',t:'🛫 完成一個試飛任務',g:'星艦'});
+ if(!(T.land>0))o.push({id:'ship:land',t:'🛬 自己駕駛完成一次試飛',g:'星艦'});if(!T.built||!Object.keys(T.built).length)o.push({id:'ship:build',t:'🏭 一步一步組好一艘星艦',g:'星艦'});
+ if(!(T.asm&&T.asm.done&&T.asm.done[5]))o.push({id:'ship:asm',t:'🤖 總裝工廠過 6 關',g:'星艦'});return o;}
+function shipGoalMet(S,k){const T=(S&&S.ship)||{};if(k==='fly')return !!(T.fly&&Object.keys(T.fly).length);if(k==='land')return (T.land|0)>0;if(k==='build')return !!(T.built&&Object.keys(T.built).length);
+ if(k==='asm')return !!(T.asm&&T.asm.done&&T.asm.done[5]);return null;}
+const API={SHIP_VER,SHIP_SLOTS,SHIP_NAME_MAX,SHIP_HULL,SHIP_FUEL,SHIP_FUEL_KEYS,SHIP_ENG,SHIP_TANK,SHIP_SHIELD_W,SHIP_CREW_W,SHIP_CARGO,SHIP_LIFE,SHIP_DEST,SHIP_REPEAT,SHIP_DUST_MAX,SHIP_OCEAN,SHIP_PERK,SHIP_DEF,
+ hullOf,destOf,partOf,engOf,seatsOf,hasSp,shipDesign,shipStats,shipIdx,envOf,firstBad,shipHint,lamboHint,shipCompare,diffCats,partName,catName,lockOk,lockText,techAll,partOpen,shipLocked,
+ shipOf,shipClean,shipDestOpen,shipHullOpen,shipApply,shipTrip,crewTags,missionOf,flyOpen,flyMissing,flyNeedText,flyReady,shipFly,shipAsm,shipSig,shipBuilt,shipTalk,shipSnap,shipGoalOpts,shipGoalMet};
+if(H)Object.assign(H,API);
+if(typeof module!=='undefined')module.exports=H||API;
+})(typeof window!=='undefined'?window:globalThis);
+/* v25 🏭 總裝工廠：關卡執行器（Node 和瀏覽器都能跑）。關卡資料在 parts.js 的 SF_ASM，組裝步驟從設計自動產生。
+   asmCheck(關卡, 程式) → {ok, msg, trace}；孵龍站用同一份重新跑一次才給獎品。
+   buildSteps(設計, 玩法) → 一步一步的零件清單（說明書：一步 1～2 個；模型組件：先組小組件再合體；自由：全部一起）。 */
+(function(G){
+'use strict';
+const H=G.HATCH||(typeof require!=='undefined'?require('../logic.js'):null);
+const P=H||{};
+// ---------- 產線：照順序排站 ----------
+function lineCheck(L,order){const o=(order||[]).filter(x=>L.st.includes(x));
+ if(o.length!==L.st.length||new Set(o).size!==o.length)return {ok:false,msg:'每一站都要排進去，而且只排一次。',miss:L.st.filter(x=>!o.includes(x))};
+ for(const [a,b] of L.before)if(o.indexOf(a)>o.indexOf(b)){const key=a+'>'+b;return {ok:false,bad:[a,b],msg:(L.why&&L.why[key])||('「'+P.SF_STATION[a].n+'」要在「'+P.SF_STATION[b].n+'」前面。')};}
+ return {ok:true,msg:'順序對了！'};}
+// ---------- 機械手臂：一條軌道上左右走，夾起來、放下 ----------
+function armRun(L,prog,maxSteps){const cells={},bins={};for(const k in L.parts)cells[k]=L.parts[k];
+ const S={pos:L.start|0,hold:null,cells,binGot:{},steps:0},trace=[];const MAX=maxSteps||300;
+ const snap=(c,err)=>trace.push({c,pos:S.pos,hold:S.hold,cells:Object.assign({},S.cells),binGot:Object.assign({},S.binGot),err:err||null});
+ const binAt=p=>L.bins&&L.bins[p];
+ function one(c){if(++S.steps>MAX)return '做太多步了，是不是一直重複停不下來？';
+  if(c==='R'){if(S.pos>=L.len-1)return '撞到右邊的邊邊了。';S.pos++;}
+  else if(c==='L'){if(S.pos<=0)return '撞到左邊的邊邊了。';S.pos--;}
+  else if(c==='G'){if(S.hold)return '手上已經夾著零件了，要先放下。';const p=S.cells[S.pos];if(!p)return '這裡沒有零件可以夾。';S.hold=p;delete S.cells[S.pos];}
+  else if(c==='P'){if(!S.hold)return '手上沒有零件可以放。';const b=binAt(S.pos);if(b){if(b!==S.hold)return '放錯箱子了：這個箱子是放'+(b==='r'?'紅':'藍')+'色的。';S.binGot[b]=(S.binGot[b]|0)+1;S.hold=null;}
+   else{if(S.cells[S.pos])return '這裡已經有零件了。';S.cells[S.pos]=S.hold;S.hold=null;}}
+  else if(c==='C'){if(!L.cond)return '這一關不能用 ❓。';if(!S.hold)return '❓ 要先夾起一個零件，才知道是什麼顏色。';const dir=S.hold==='r'?-1:1;let g=0;
+   while(!binAt(S.pos)||binAt(S.pos)!==S.hold){S.pos+=dir;if(S.pos<0||S.pos>=L.len)return '找不到箱子。';if(++g>20)break;}const b=binAt(S.pos);S.binGot[b]=(S.binGot[b]|0)+1;S.hold=null;}
+  else return '看不懂這塊積木。';return null;}
+ let err=null;
+ outer:for(const c of prog.main||[]){if(c==='X'){if(!L.loop){err='這一關不能用 🔁。';snap(c,err);break;}if(!(prog.loop||[]).length){err='🔁 列是空的，先在 🔁 列放積木。';snap(c,err);break;}
+   for(const c2 of prog.loop){if(c2==='X'){err='🔁 列裡面不能再放 🔁。';snap(c2,err);break outer;}err=one(c2);snap(c2,err);if(err)break outer;}}
+  else{err=one(c);snap(c,err);if(err)break;}}
+ let ok=!err;if(ok){if(S.hold){ok=false;err='最後手上還夾著零件，要放下來。';}
+  else if(L.goal){for(const k in L.goal)if(S.cells[k]!==L.goal[k]){ok=false;err='還有零件沒放到發光的地方。';break;}if(ok&&Object.keys(S.cells).length!==Object.keys(L.goal).length){ok=false;err='有零件放在不對的地方。';}}
+  else if(L.bins){const want={};for(const k in L.parts)want[L.parts[k]]=(want[L.parts[k]]|0)+1;for(const c in want)if((S.binGot[c]|0)!==want[c]){ok=false;err='還有零件沒放進對的箱子。';break;}}}
+ return {ok,msg:ok?'成功了！':err,trace,blocks:(prog.main||[]).length+(prog.loop||[]).length};}
+// ---------- 檢驗站：找出做錯的零件 ----------
+function qaCheck(L,pick){const want=L.items.map((x,i)=>x.bad?i:-1).filter(i=>i>=0);const p=[...new Set(pick||[])];
+ const wrong=p.filter(i=>!want.includes(i)),miss=want.filter(i=>!p.includes(i));
+ if(wrong.length)return {ok:false,msg:'有一個是好的零件喔，再看仔細一點。',wrong};if(miss.length)return {ok:false,msg:'還有 '+miss.length+' 個做錯的沒找到。',miss};return {ok:true,msg:'3 個做錯的都找到了！'};}
+function asmCheck(L,prog){prog=prog||{};if(L.kind==='line')return lineCheck(L,prog.order);if(L.kind==='arm')return armRun(L,prog);if(L.kind==='qa')return qaCheck(L,prog.pick);return {ok:false,msg:'沒有這種關卡'};}
+// 每一關的參考解（Lambo 示範、測試用）：照關卡自動算，不用手寫
+function asmSolve(L){if(L.kind==='line'){const o=[];const left=L.st.slice();while(left.length){const nx=left.find(x=>!L.before.some(([a,b])=>b===x&&left.includes(a)));o.push(nx);left.splice(left.indexOf(nx),1);}return {order:o};}
+ if(L.kind==='qa')return {pick:L.items.map((x,i)=>x.bad?i:-1).filter(i=>i>=0)};
+ if(L.cond){const main=[];let pos=L.start|0;const ks=Object.keys(L.parts).map(Number).sort((a,b)=>a-b);const binPos=c=>+Object.keys(L.bins).find(k=>L.bins[k]===c);
+  for(const k of ks){while(pos<k){main.push('R');pos++;}while(pos>k){main.push('L');pos--;}main.push('G','C');pos=binPos(L.parts[k]);}return {main,loop:[]};}
+ // 一般搬運：照順序把每個零件搬到對應的目標
+ const src=Object.keys(L.parts).map(Number).sort((a,b)=>a-b),dst=Object.keys(L.goal).map(Number).sort((a,b)=>a-b);
+ const mv=(from,to,o)=>{while(from<to){o.push('R');from++;}while(from>to){o.push('L');from--;}return to;};
+ if(L.loop&&src.length>1){const ds=dst[0]-src[0],step=src[1]-src[0];const same=src.every((s,i)=>dst[i]-s===ds&&(i===0||s-src[i-1]===step));
+  if(same){const loop=[];let p=0;loop.push('G');p=mv(0,ds,loop);loop.push('P');mv(ds,step,loop);const main=[];mv(L.start|0,src[0],main);for(let i=0;i<src.length;i++)main.push('X');
+   // 最後一次多走的路不影響（邊邊會撞到時改成不走）
+   const r=armRun(L,{main,loop});if(r.ok)return {main,loop};}}
+ const main=[];let pos=L.start|0;src.forEach((s,i)=>{pos=mv(pos,s,main);main.push('G');pos=mv(pos,dst[i],main);main.push('P');});return {main,loop:[]};}
+// ---------- 一步一步組自己的星艦 ----------
+// 每個零件一個「位置」：畫面上船身的掛點（x、y 是船身框的比例，-0.5～0.5）
+const MOUNT={nose:[0,-.42],core:[0,0],skin:[0,-.16],back:[0,.14],belly:[0,.3],wingL:[-.42,.1],wingR:[.42,.1],tankL:[-.24,.36],tankR:[.24,.36],tail:[0,.47],sp0:[-.3,-.26],sp1:[.3,-.26],sp2:[0,-.3],add0:[-.16,.2],add1:[.16,.2],seat:[0,-.3]};
+function buildParts(d0){const d=H.shipDesign(d0,true),o=[];let no=0;const add=(id,cat,k,n,i,mount,grp,x)=>o.push(Object.assign({id,cat,k,n,i,mount,grp,no:++no},x||{}));
+ const h=H.hullOf(d.hull);add('hull','hull',d.hull,h.n,'🛸','core','body',{base:1});
+ const pk=H.partOf('core',d.core);add('core','core',d.core,pk.n,pk.i,'core','body');
+ for(let i=0;i<d.tanks;i++)add('tank'+i,'fuel','tank','燃料箱 '+(i+1),'🛢️',i%2?'tankR':'tankL','engine');
+ const F=H.engOf(d.fuel);for(let i=0;i<d.eng;i++)add('eng'+i,'eng',d.fuel,F.n+(d.eng>1?' '+(i+1):''),F.i,'tail','engine');
+ const pc=H.partOf('cockpit',d.cockpit);add('cockpit','cockpit',d.cockpit,pc.n,pc.i,'nose','cockpit');add('seat','seat','seat','座椅和儀表板','💺','seat','cockpit');
+ const pw=H.partOf('wing',d.wing);if(pw.k!=='none'){add('wingL','wing',d.wing,pw.n+'（左）',pw.i,'wingL','wing');add('wingR','wing',d.wing,pw.n+'（右）',pw.i,'wingR','wing');}
+ const pa=H.partOf('armor',d.armor);if(pa.k!=='none')add('armor','armor',d.armor,pa.n,pa.i,'skin','body');
+ const pl=H.partOf('cool',d.cool);add('cool','cool',d.cool,pl.n,pl.i,'back','body');
+ const L=H.SHIP_LIFE[d.life];add('life','life',d.life,L.n,L.i,'belly','body');
+ d.sp.forEach((k,i)=>{const p=H.partOf('sp',k);add('sp'+i,'sp',k,p.n,p.i,'sp'+i,'body');});
+ d.add.forEach((k,i)=>{const p=H.partOf('add',k);add('add'+i,'add',k,p.n,p.i,'add'+i,'body');});
+ return o;}
+// 說明書：照固定順序，一步 1～2 個；模型組件：先每個小組件、最後合體；自由：全部一步
+const MANUAL_ORDER=['hull','core','fuel','eng','cockpit','seat','wing','armor','cool','life','sp','add'];
+function buildSteps(d0,mode){const parts=buildParts(d0);if(mode==='free')return [{grp:'all',parts:parts.filter(p=>!p.base).map(p=>p.id),base:['hull']}];
+ const steps=[];
+ if(mode==='kit'){const groups=(P.SF_GROUPS||[]).filter(g=>g.k!=='final');
+  for(const g of groups){const ps=parts.filter(p=>p.grp===g.k&&!p.base);if(g.k==='body')steps.push({grp:'body',parts:['hull'],kit:1,first:1});for(let i=0;i<ps.length;i+=2)steps.push({grp:g.k,parts:ps.slice(i,i+2).map(p=>p.id),kit:1});}
+  // 合體：把小組件裝到船身上
+  const has=k=>parts.some(p=>p.grp===k);const fin=['cockpit','engine','wing'].filter(has).map(k=>'kit_'+k);for(let i=0;i<fin.length;i+=2)steps.push({grp:'final',parts:fin.slice(i,i+2)});
+  return steps;}
+ steps.push({grp:'body',parts:['hull']});
+ const rest=parts.filter(p=>!p.base).sort((a,b)=>MANUAL_ORDER.indexOf(a.cat)-MANUAL_ORDER.indexOf(b.cat)||a.no-b.no);
+ // 左右成對的（機翼）一起；同一類的兩個一起
+ for(let i=0;i<rest.length;){const a=rest[i],b=rest[i+1];if(b&&(a.cat===b.cat||a.cat==='cockpit'&&b.cat==='seat')){steps.push({grp:a.grp,parts:[a.id,b.id]});i+=2;}else{steps.push({grp:a.grp,parts:[a.id]});i++;}}
+ return steps;}
+// 小組件在合體步驟的位置
+const KIT_MOUNT={kit_cockpit:'nose',kit_engine:'tail',kit_wing:'wingL'};
+function buildMount(id,parts){if(KIT_MOUNT[id])return KIT_MOUNT[id];const p=parts.find(x=>x.id===id);return p?p.mount:null;}
+// 放對了沒：拖到的位置要是這個零件的掛點（左右機翼互換也算對：機翼形狀一樣）
+function buildDropOk(id,mount,parts){const m=buildMount(id,parts);if(!m)return false;if(m===mount)return true;if(/^wing[LR]$/.test(m)&&/^wing[LR]$/.test(mount))return true;if(/^tank[LR]$/.test(m)&&/^tank[LR]$/.test(mount))return true;if(/^(sp|add)\d$/.test(m)&&m.slice(0,-1)===mount.slice(0,-1))return true;return false;}
+const API={lineCheck,armRun,qaCheck,asmCheck,asmSolve,MOUNT,buildParts,buildSteps,buildMount,buildDropOk,KIT_MOUNT};
+if(H)Object.assign(H,API);
+if(typeof module!=='undefined')module.exports=H||API;
+})(typeof window!=='undefined'?window:globalThis);
+/* v25 🛫 試飛中心：起飛和降落的物理（Node 和瀏覽器都能跑；畫面在 ui.js）
+   遊戲數字，方向照真的物理：
+   向上的力 ＝ 推力 × 油門 ＋ 降落傘（有空氣、往下掉時）＋ 機翼升力（有空氣才有）
+   向下的力 ＝ 重量 × 星球重力；加速 ＝（向上 − 向下）÷ 重量。
+   不會失敗：碰地太快只會彈一下重來；燃料用完 Lambo 的備用推進器幫忙降落。 */
+(function(G){
+'use strict';
+const H=G.HATCH||(typeof require!=='undefined'?require('../logic.js'):null);
+const GA=4.0;            // 地球重力（遊戲單位：公尺／秒²，放慢讓小朋友看得懂）
+const LAND_H=120,UP_H=100,SAFE=3,OK=6,BURN=6;  // 降落從 120 公尺開始；起飛到 100 公尺算到太空；≤3 穩穩、≤6 有點重；油門 100% 每秒用 6% 燃料
+function bodyOf(k){return ((H&&H.SF_ENV)||[]).find(e=>e.k===k)||{k,g:1,air:0,n:k};}
+// 新的一趟：phase 'up' 起飛、'land' 降落
+function flyNew(st,M,phase){const B=bodyOf(M.body);const twr=Math.max(.05,(st.thrust-(phase==='land'?st.boost:0))/Math.max(1,st.weight));
+ const chute=!!(H&&H.hasSp&&H.hasSp(st.d,'chute'));const legs=!!(H&&H.hasSp&&H.hasSp(st.d,'legs'));const lift=(st.parts&&st.parts.wing&&st.parts.wing.lift)|0;
+ const f={weak:phase==='land'&&twr*GA<=GA*B.g*1.05,phase,body:B.k,g:GA*B.g,air:B.air,twr,chute:chute&&B.air>0,legs,lift,h:phase==='land'?LAND_H:0,v:phase==='land'?-10:0,thr:0,fuel:100,t:0,done:false,res:null,bounce:0,assist:false,chuteOpen:false,maxV:0};
+ return f;}
+// 每一格：dt 秒、thr 油門 0～1
+function flyStep(f,dt,thr){if(f.done)return f;f.t+=dt;let th=Math.max(0,Math.min(1,thr||0));
+ if(f.phase==='land'&&!f.assist&&(f.fuel<=0||f.t>90))f.assist=true; // 燃料用完或飛很久：Lambo 幫忙
+ if(f.assist)th=autoThr(f);else if(f.fuel<=0)th=0;
+ f.thr=th;if(!f.assist)f.fuel=Math.max(0,f.fuel-BURN*th*dt);
+ // 推力加速度：推重比 × 地球重力（推力和重量都用「噸」算，跟在哪個星球無關）
+ const tw=f.assist?Math.max(f.twr,f.g/GA*2.5):f.twr; // Lambo 的備用推進器：一定慢得下來
+ let a=tw*GA*th-f.g;
+ // 空氣：降落傘、機翼升力（越快越大）、一般阻力
+ if(f.air>0){const v=f.v;if(f.chute&&f.phase==='land'&&v<-2&&f.h<LAND_H-10){f.chuteOpen=true;a+=Math.min(f.g*1.1,.012*v*v*Math.min(2,f.air*60));}
+  if(f.lift&&f.phase==='land')a+=Math.min(f.g*.4,.002*f.lift*v*v*Math.min(1.5,f.air));a-=Math.sign(v)*.004*v*v*Math.min(1.5,f.air);}
+ f.v+=a*dt;f.h+=f.v*dt;f.maxV=Math.max(f.maxV,Math.abs(f.v));
+ if(f.phase==='land'&&f.h>LAND_H*1.6&&f.v>0){f.v=0;f.high=1;} // 太高了：停在天花板（畫面會提醒油門關小一點）
+ if(f.phase==='up'){if(f.h<0){f.h=0;f.v=0;}if(f.h>=UP_H){f.done=true;f.res={ok:true,t:f.t};}}
+ else if(f.h<=0){const sp=-f.v;f.h=0;
+  if(sp<=SAFE||(f.legs&&sp<=SAFE+1)){f.done=true;f.res={ok:true,soft:true,sp};}
+  else if(sp<=OK){f.done=true;f.res={ok:true,soft:false,sp};}
+  else{f.bounce++;f.h=LAND_H*.6;f.v=-8;f.res={bounce:true,sp};if(f.bounce>=3)f.assist=true;}}
+ return f;}
+// 自動駕駛：讓往下掉的速度慢慢接近「離地越近越慢」的目標
+function autoThr(f){if(f.phase==='up')return 1;const target=-Math.max(1.5,Math.min(10,f.h*.12));const tw=f.assist?Math.max(f.twr,f.g/GA*2.5):f.twr;const need=(f.g+(target-f.v)*1.2)/Math.max(.05,tw*GA);return Math.max(0,Math.min(1,need));}
+// 整趟跑完（測試用）：ctl(f) 回傳油門
+function flySim(st,M,phase,ctl,maxT){const f=flyNew(st,M,phase);const dt=1/60;let n=0;while(!f.done&&f.t<(maxT||120)){flyStep(f,dt,ctl?ctl(f):autoThr(f));if(f.res&&f.res.bounce&&!f.done){n++;f.res=null;}}return {f,bounces:n};}
+// 起飛時推重比要 > 1 才離得開地面（真的）
+function canLift(f){return f.twr*GA>f.g;}
+const API={FLY_GA:GA,FLY_LAND_H:LAND_H,FLY_UP_H:UP_H,FLY_SAFE:SAFE,FLY_OK:OK,bodyOf,flyNew,flyStep,autoThr,flySim,canLift};
+if(H)Object.assign(H,API);
+if(typeof module!=='undefined')module.exports=H||API;
 })(typeof window!=='undefined'?window:globalThis);
 
 /* 深海孵龍站：畫面、聲音、觸控（規則在 logic.js） */
@@ -1089,7 +1857,7 @@ async function cloudStart(){try{const C=window.claude;if(!C||typeof C.use!=='fun
    // 這台裝置的進度比較多：先把帳號裡原本的存檔另外留一份（hatch_prev），再換成這台的
    if(pc>0){try{await db.doc(path+'_prev').set({code:d.code,at:+d.at||0,kept:Date.now()});}catch(_){}}}}
  cloud=db;cloudPath=path;cloudState='on';cloudSave();}catch(_){cloudState='err';}}
-function progress(s){try{return H.nFound(s)*1000+H.stn(s)*400+s.dragons.length*30+H.starTotal(s)*20+((s.city&&s.city.pop)|0)*3+['race','league','rts','shoot','bub','brawl','snake','eggs','spit'].reduce((a,k)=>a+((s[k]&&(s[k].runs|0))>0?15:0),0)+((s.sea&&s.sea.dives)|0?15:0)+Object.keys((s.disc&&s.disc.found)||{}).length*5;}catch(_){return 0;}}
+function progress(s){try{return H.nFound(s)*1000+H.stn(s)*400+s.dragons.length*30+H.starTotal(s)*20+((s.city&&s.city.pop)|0)*3+['race','league','rts','shoot','bub','brawl','snake','eggs','spit'].reduce((a,k)=>a+((s[k]&&(s[k].runs|0))>0?15:0),0)+((s.sea&&s.sea.dives)|0?15:0)+Object.keys((s.disc&&s.disc.found)||{}).length*5+((s.ship&&s.ship.launches)|0)*15;}catch(_){return 0;}}
 function cloudNote(){return {on:'☁️ 進度會自動存到你的 Claude 帳號，重開或換裝置登入同一個帳號都讀得回來。備份碼可以再多存一份。',
  off:'💾 進度存在這台裝置的瀏覽器裡。清掉瀏覽器資料、換裝置或換瀏覽器以前，先把備份碼複製起來存好（例如貼到備忘錄），之後貼回來就能接著玩。',
  wait:'☁️ 正在連到你的 Claude 帳號，進度先存在這台裝置。',err:'☁️ 現在連不到雲端存檔，進度先存在這台裝置，記得複製備份碼。'}[cloudState];}
@@ -1275,7 +2043,7 @@ function open(kind,arg){modal={kind,arg};mod.classList.add('on');renderModal();}
 function close(){modal=null;mod.classList.remove('on');card.innerHTML='';}
 const recipe=(k,show)=>{const r=H.D[k].r;return (show||!H.RARE[k]?H.EL[r[0]].i:'❓')+' ＋ '+(show?H.EL[r[1]].i:'❓');};
 const factHtml=k=>`<div class="fact"><b>🔬 科學小知識</b> <button class="say" data-say="${k}" aria-label="唸給我聽">🔊</button><br>${H.D[k].fact}</div>`;
-function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" data-act="close" aria-label="關閉">✕</button>';
+function renderModal(){if(!modal)return;const m=modal;if(typeof govModal==='function'&&govModal(m))return;let h='<button class="x" data-act="close" aria-label="關閉">✕</button>';
  if(m.kind==='dragon'){const d=H.dragon(S,m.arg);if(!d)return close();const D=H.D[d.k],why=H.canFeed(S,d.id),w=[150,220,300][d.stage];
   const dots=[0,1,2].map(st=>st<d.stage?'<i class="on"></i><i class="on"></i><i class="on"></i>':st===d.stage&&st<2?[0,1,2].map(j=>`<i class="${j<d.food?'on':''}"></i>`).join(''):'').join('');
   h+=`<h2>${D.n} ${'⭐'.repeat(d.stars)}</h2><img class="dimg" src="${durl(d.k)}" style="width:${w}px" alt="${D.n}">
@@ -1294,7 +2062,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <div class="why" id="bwhy">${n<H.STATION.length&&H.canBuild(S)?'還要 '+(H.STATION[n].p-S.pearls)+' 顆 🫧 珍珠':''}</div>
   <h2 style="font-size:20px;margin-top:10px">🔄 元素換珍珠機</h2><p class="story">元素太多用不完嗎？${H.TRADE_IN} 個一樣的元素可以換 ${H.TRADE_OUT} 顆 🫧 珍珠。</p><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${H.TRADE_ELS.map(e=>{const E=H.EL[e],w=H.canTrade(S,e);return `<button class="big${w?' no':''}" data-tr="${e}" style="min-width:128px">${E.i}×${H.TRADE_IN} → 🫧${H.TRADE_OUT}<br><small>有 ${S.el[e]|0} 個</small></button>`;}).join('')}</div><div class="why" id="twhy"></div>
   <h2 style="font-size:20px;margin-top:10px">⭐ 龍之星 ${st}/${H.ALL_STARS}</h2><div class="track" style="--p:${(st/H.ALL_STARS).toFixed(3)}"><i></i></div><p class="story">再孵到一樣的龍，牠就多一顆星，每條龍最多 3 顆。</p>`;}
- else if(m.kind==='race'){const why=H.canRace(S),R0=S.race||{};
+ else if(m.kind==='race'){const why=H.canRace(S),R0=S.race||{};if(typeof diffSel==='function')h+=diffSel();
   {const cw=H.canCity(S),cp=S.city?S.city.pop||0:0;h+=`<h2>🏙️ 海底城</h2><p class="story">在研究站外面規劃一座海底城：拉洋流路、劃住宅區和珊瑚農場，居民會自己搬進來。城越大，每分鐘送的珍珠越多。</p>${cw?`<p class="rcbig">🔒</p><p class="story" style="font-size:18px;font-weight:800">${cw}</p>`:`<button class="big" data-act="city">🏙️ ${S.city?'回到海底城':'開始蓋海底城'}</button><p class="story">人口 ${cp}・每分鐘送 ${H.cityPerMin(S)} 顆珍珠</p>`}<hr style="border:0;border-top:2px solid rgba(255,255,255,.15);margin:14px 0">`;}
   h+=`<h2>🏁 任務：海底競速</h2><p class="story">Rex 騎你養大的龍去比賽，Lambo 在旁邊幫忙。不管第幾名都有獎品帶回家！</p>`;
   if(why)h+=`<p class="rcbig">🔒</p><p class="story" style="font-size:19px;font-weight:800">${why}</p>`;
@@ -1350,7 +2118,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/28-v22（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/30-v32（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
@@ -1375,6 +2143,7 @@ function renderModal(){if(!modal)return;const m=modal;let h='<button class="x" d
  for(const c of card.querySelectorAll('canvas[data-prev]')){const x=c.getContext('2d');x.clearRect(0,0,128,128);drawDeco(x,c.dataset.prev,64,112,110,1);}}
 mod.addEventListener('click',ev=>{audio();const t=ev.target&&ev.target.closest&&ev.target.closest('button');if(!t){if(ev.target===mod)close();return;}
  const a=t.dataset||{};
+ if(typeof govClick==='function'&&govClick(a))return;
  if(a.act==='close')return close();
  if(a.act==='crack'&&modal&&modal.kind==='new'){modal.arg.shown=true;SFX.hatch();renderModal();return;}
  if(a.act==='codex')return open('codex');
@@ -1407,7 +2176,7 @@ mod.addEventListener('click',ev=>{audio();const t=ev.target&&ev.target.closest&&
 $('els').addEventListener('click',ev=>{audio();const b=ev.target&&ev.target.closest&&ev.target.closest('[data-e]');if(!b)return;const e=b.dataset.e,w=H.pickEl(S,e);
  if(w){SFX.no();toast(H.elUnlocked(S,e)?(w==='兩格都放滿了'?'兩格放滿了，按「混合」':'這個用完了，點 Lambo 幫忙找'):'⭐ 找到 '+H.STAR_AT+' 種龍就會出現');}else{SFX.pick();b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}panel();});
 slots.forEach((s,i)=>s.addEventListener('click',()=>{audio();if(H.unslot(S,i))SFX.unslot();panel();}));
-$('mixb').addEventListener('click',()=>{audio();const w=H.mix(S);if(w){SFX.no();toast(w==='孵化器滿了'?'孵化器滿了，點蛋幫牠暖暖':'先點兩個元素');}else{SFX.mix();const m=$('mixb');m.classList.remove('spin');void m.offsetWidth;m.classList.add('spin');}panel();});
+$('mixb').addEventListener('click',()=>{audio();const w=H.mix(S);if(w){SFX.no();toast(w==='孵化器滿了'?'孵化器滿了，蛋會自己孵好':'先點兩個元素');}else{SFX.mix();const m=$('mixb');m.classList.remove('spin');void m.offsetWidth;m.classList.add('spin');}panel();});
 $('incs').addEventListener('click',ev=>{audio();const b=ev.target&&ev.target.closest&&ev.target.closest('button');if(!b)return;
  if(b.dataset.popall){const w=H.popAll(S);if(w){SFX.no();toast('🫧 現在沒有泡泡，大龍會吐出來');}panel();return;}
  if(b.dataset.buy){const w=H.buyInc(S);if(w){SFX.no();toast('還要 '+(H.INC_COST[S.incN]-S.pearls)+' 顆 🫧 珍珠');}else{SFX.buy();toast('打開第 3 個孵化器！');}panel();return;}
@@ -1417,22 +2186,39 @@ $('shopb').addEventListener('click',()=>{audio();open('shop');});
 $('stb').addEventListener('click',()=>{audio();open('station');});
 $('labb').addEventListener('click',()=>{audio();goMission({type:'lab'},'lab.html#mission=1&done='+Object.keys((S.lab&&S.lab.done)||{}).join(','));});
 $('discb').addEventListener('click',()=>{audio();goMission({type:'disc'},'disc.html#mission=1');});
+$('shipb').addEventListener('click',()=>{audio();goMission({type:'ship'},'ship.html#mission=1');}); // v23 🚀 星艦工廠
 $('racb').addEventListener('click',()=>{audio();open('race');});
 // ---------- 任務關：海底競速（同一個試玩頁裡的 race.html） ----------
 let racing=null,pending=null,cityDirty=false;
 function goRace(k){goMission({type:'race',k},'race.html#mission='+k+'&diff='+H.raceDiff(S));}
 function goLeague(hero,boss){if(H.canLeague(S)||!H.leagueHeroes(S).includes(hero))return;const ally=H.leagueAlly(S,hero,boss);goMission({type:'league',hero,boss},'boss.html#mission='+hero+'&ally='+ally+'&boss='+boss+'&won='+(S.league?S.league.won:0)+'&diff=0');}
-function goMission(r,url){close();racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city|lab|spit|disc)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
+function goMission(r,url){close();if(['race','league','shoot','snake','spit','eggs','brawl','bub','rts'].includes(r.type)){r.diff=H.mdiff(S);url=url.replace(/&diff=\d/,'')+'&diff='+r.diff;} // v24：孩子自己選的任務難度
+ racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city|lab|spit|disc|ship)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
 $('racef').src=url;try{if(AC)AC.suspend();}catch(_){}}
 function endRace(){if(!racing)return;racing=null;$('raceov').hidden=true;$('racef').src='about:blank';try{if(AC&&snd)AC.resume();}catch(_){}last=0;lastPanel='';
  if(pending){const p=pending;pending=null;open(p.kind,p.rw);SFX.hatch();}store();}
-$('racex').addEventListener('click',endRace);
-window.addEventListener('message',ev=>{const d=ev.data;const SRC={disc:'rexdisc',lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',spit:'rexspit',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
+$('racex').addEventListener('click',()=>{if(typeof quitMission==='function')quitMission();else endRace();}); // v24：先請任務頁結算，撿到的東西帶回來
+window.addEventListener('message',ev=>{const d=ev.data;const SRC={ship:'rexship',disc:'rexdisc',lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',spit:'rexspit',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
+ if(racing.type==='ship'){ // v23 星艦工廠：傳設計和自己設計的龍過去；飛完用同一份規則再檢查一次才給獎品
+  if(d.type==='ready'){try{f.contentWindow.postMessage({src:'rexhatch',type:'init',ship:H.shipOf(S),genes:S.genes||[],disc:H.discOf(S),mdiff:H.mdiff?H.mdiff(S):1},'*');}catch(_){}}
+  else if(d.type==='fly'||d.type==='asm'||d.type==='build'||d.type==='talk'){ // v25 星艦製造工廠：用同一份規則再檢查一次才給獎品
+   const all=!!racing.all;let rw=null;
+   if(d.type==='fly')rw=H.shipFly(S,String(d.mission||''),d.design,!!d.self,all);
+   else if(d.type==='asm')rw=H.shipAsm(S,d.i|0,d.prog,all);
+   else if(d.type==='build')rw=H.shipBuilt(S,d.slot|0,d.design,String(d.mode||''),all);
+   else rw=H.shipTalk(S,d.slot|0,d.text,d.ver|0);
+   if(rw){racing.got=(racing.got||0)+(rw.pearls|0);racing['n_'+d.type]=(racing['n_'+d.type]||0)+1;if(rw.unlock&&rw.unlock.length)(racing.un=racing.un||[]).push(...rw.unlock);H.goalScan(S);store();}
+   try{f.contentWindow.postMessage({src:'rexhatch',type:d.type+'ok',rw,ship:H.shipOf(S)},'*');}catch(_){}}
+  else if(d.type==='save'){if(H.shipApply(S,d.ship))store();}
+  else if(d.type==='trip'){const rw=H.shipTrip(S,String(d.dest||''),d.design,+d.dust||0,!!racing.all);if(rw){racing.n=(racing.n||0)+1;racing.got=(racing.got||0)+rw.pearls;if(rw.part)(racing.un=racing.un||[]).push(rw.part);store();}try{f.contentWindow.postMessage({src:'rexhatch',type:'tripok',rw,ship:H.shipOf(S)},'*');}catch(_){}}
+  else if(d.type==='exit'){const r=racing;endRace();const bits=[];if(r.n)bits.push('飛了 '+r.n+' 趟');if(r.n_fly)bits.push('試飛 '+r.n_fly+' 次');if(r.n_asm)bits.push('過關 '+r.n_asm+' 次');if(r.n_build)bits.push('出廠 '+r.n_build+' 艘');if(r.n_talk)bits.push('發表 '+r.n_talk+' 次');
+   if(bits.length)toast('🚀 星艦工廠：'+bits.join('、')+'，珍珠 +'+(r.got||0)+(r.un?'，解鎖 '+r.un.join('、'):''));cloudSave();}return;}
  if(racing.type==='disc'){ // v21 探索實驗室：傳進度和自己設計的龍過去，發現新東西就記進存檔
   if(d.type==='ready'){const lb=(S.lab&&S.lab.done)||{},sf=(S.sea&&S.sea.found)||{};try{f.contentWindow.postMessage({src:'rexhatch',type:'init',disc:H.discOf(S),genes:S.genes||[],journal:H.journalOf(S).e.slice(-200),doodles:S.doodles||[],extra:{buoy:['buo4','buo5','buo6'].filter(k=>lb[k]).length,sea:[H.SEA.filter(c=>sf[c.id]).length,H.SEA.length]}},'*');}catch(_){}}
   else if(d.type==='visit'){if(H.discVisit(S,String(d.game||'')))store();}
   else if(d.type==='doodle'){if(H.doodleSave(S,d.d)){store();racing.dd=(racing.dd||0)+1;}}
   else if(d.type==='palette'){if(H.paletteAdd(S,d.color))store();}
+  else if(d.type==='home'){if(H.homeTried(S,String(d.game||''))){store();racing.home=(racing.home||0)+1;}}
   else if(d.type==='found'){const rw=H.discReward(S,d.id);if(rw){if(rw.first)racing.n=(racing.n||0)+1;racing.got=(racing.got||0)+rw.pearls;if(rw.unlock)(racing.un=racing.un||[]).push((H.DISC_GAME[rw.unlock]||H.DISC_GROUP[rw.unlock]).part);store();}}
   else if(d.type==='exit'){const r=racing;endRace();if(r.n||r.got||r.dd)toast('🔬 探索實驗室：新發現 '+(r.n||0)+' 個，珍珠 +'+(r.got||0)+(r.un?'，解鎖 🧬 '+r.un.join('、'):'')+(r.dd?'，塗鴉 '+r.dd+' 張':''));cloudSave();}return;}
  if(racing.type==='lab'){if(d.type==='done'){const rw=H.labReward(S,d.id);if(rw){racing.n=(racing.n||0)+1;racing.got=(racing.got||0)+rw.pearls;if(rw.el)racing.el=(racing.el||0)+1;store();}}
@@ -1440,7 +2226,7 @@ window.addEventListener('message',ev=>{const d=ev.data;const SRC={disc:'rexdisc'
  if(racing.type==='city'){if(d.type==='ready'){try{f.contentWindow.postMessage({src:'rexhatch',type:'init',city:S.city||null,big:H.bigs(S)},'*');}catch(_){}}
   else if(d.type==='save'){const c=H.cityApply(S,d.city);if(c){store();onEvents();cityDirty=true;}}
   else if(d.type==='exit'){endRace();cloudSave();}return;}
- if(d.type==='done'){if(racing.type==='race'){const rw=H.raceReward(S,racing.k,+d.place||0,!!d.fin);if(rw){pending={kind:'reward',rw};store();}}
+ if(d.type==='done'){if(typeof badgeIfWin==='function')badgeIfWin(d);if(racing.type==='race'){const rw=H.raceReward(S,racing.k,+d.place||0,!!d.fin);if(rw){pending={kind:'reward',rw};store();}}
   else if(racing.type==='rts'){if(!racing.done){racing.done=true;const rw=H.rtsReward(S,!!d.win);if(rw){rw.how=d.how==='wonder'?'wonder':'core';pending={kind:'rreward',rw};store();}}}
   else if(racing.type==='shoot'){if(!racing.done){racing.done=true;const rw=H.shootReward(S,racing.ride,!!d.win,+d.pearls||0);if(rw){pending={kind:'shreward',rw};store();}}}
   else if(racing.type==='bub'){if(!racing.done){racing.done=true;const rw=H.bubReward(S,racing.ride,!!d.win,+d.cleared||0,+d.pearls||0,d.el&&typeof d.el==='object'?d.el:{});if(rw){pending={kind:'bureward',rw};store();}}}
@@ -1472,7 +2258,8 @@ let rexT=0;
 let popSnd=false;
 function onEvents(){popSnd=false;for(const e of S.ev){
  if(e.t==='pop'){if(!popSnd){SFX.pop();popSnd=true;}const x=e.x*W,y=e.y*Hh;burst(x,y,8,e.kind==='pearl'?'#fff':H.EL[e.e].c);floatText(x,y-10,e.kind==='pearl'?'+'+e.v+' 🫧':'+1 '+H.EL[e.e].i);}
- else if(e.t==='egg'){toast('🥚 做出一顆蛋！');}
+ else if(e.t==='egg'){toast(e.nomatch?'🥚 不是配方：會孵出身上有 '+H.EL[e.a].i+' 或 '+H.EL[e.b].i+' 的龍':'🥚 做出一顆蛋！');}
+  else if(e.t==='goaldone'){SFX.grow();toast('🎯 做到了：'+e.goal);}
  else if(e.t==='wobble')SFX.wob();
  else if(e.t==='ready')SFX.ready();
  else if(e.t==='movein'){SFX.hatch();const g=/^g\d+$/.test(e.key)&&(S.genes||[]).find(q=>'g'+q.id===e.key);toast('🎉 '+(g?g.name:H.D[e.key]?H.D[e.key].n:'')+' 搬進龍龍鎮的新家了！');if(typeof townMoveIn==='function')townMoveIn(e.key);}
@@ -1494,6 +2281,7 @@ function onEvents(){popSnd=false;for(const e of S.ev){
 // ---------- 主迴圈 ----------
 let last=0,saveT=0,uiT=0;
 function frame(now){const dt=Math.min(.1,Math.max(0,(now-(last||now))/1000));last=now;T+=dt;
+ if(typeof ptFrame==='function')ptFrame(dt); // v24 遊戲時間
  if(racing){requestAnimationFrame(frame);return;}
  H.tick(S,dt);onEvents();
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
@@ -1551,7 +2339,7 @@ function wBar(){const b=$('wbar');if(!b)return;const T=H.townOf(S),hl=H.homeless
  if(tMode==='build'){h=hl.length?`<span class="wbag">要蓋給誰？</span>`+hl.map(k=>`<button class="wb sm${tBuild===k?' on':''}" data-bk="${k}">${kName(k)}<small>🫧×${H.houseCost(k)}</small></button>`).join(''):'<span class="wbag">每條龍都有家了！孵到新的龍或用基因實驗室做新的龍，就可以再蓋</span>';
   if(tBuild){h+='<span class="wsep"></span>'+roofRow(tRoof,'data-broof')+(tGhost?`<button class="wb${tGhost.ok?'':' no'}" data-tact="dobuild">✅ 蓋在這裡 🫧×${H.houseCost(tBuild)}</button><span class="wbag">${tGhost.why||'蓋好要 '+H.BUILD_T+' 秒，Rex 和 Lambo 會幫忙'}</span>`:'<span class="wbag">👆 點地圖上的空地選位置（房子 2×2 格）</span>');}
   h+='<span class="wsep"></span><button class="wb sm" data-tact="look">✖ 不蓋了</button>';}
- else if(tMode==='deco'){h=`<span class="wbag">選一個，再點地圖上的空地擺上去</span>`+Object.keys(H.TDECO).map(k=>{const D2=H.TDECO[k],n=T.bag[k]|0;return `<button class="wb sm${tDeco===k?' on':''}" data-dk="${k}">${D2.i} ${D2.n}<small>${n?'倉庫 '+n:'🫧×'+D2.p}</small></button>`;}).join('')+'<span class="wsep"></span><span class="wbag">點已經擺好的東西可以搬走或收起來（收起來會回到倉庫）</span><button class="wb sm" data-tact="look">✅ 完成</button>';}
+ else if(tMode==='deco'){h=`<span class="wbag">選一個，再點地圖上的空地擺上去</span>`+Object.keys(H.TDECO).filter(k=>!H.TDECO[k].prize||(T.bag[k]|0)>0).map(k=>{const D2=H.TDECO[k],n=T.bag[k]|0;return `<button class="wb sm${tDeco===k?' on':''}" data-dk="${k}">${D2.i} ${D2.n}<small>${n?'倉庫 '+n:'🫧×'+D2.p}</small></button>`;}).join('')+'<span class="wsep"></span><span class="wbag">點已經擺好的東西可以搬走或收起來（收起來會回到倉庫）</span><button class="wb sm" data-tact="look">✅ 完成</button>';}
  else if(tMode==='path'){h=Object.keys(H.PATHS).map(k=>`<button class="wb sm${tPath===k?' on':''}" data-pt="${k}"><i class="gsw" style="background:${H.PATHS[k].c}"></i>${H.PATHS[k].n}</button>`).join('')+`<button class="wb sm${tPath===null?' on':''}" data-pt="">🧽 擦掉</button><span class="wbag">在地圖上點或拖，鋪路不用錢。兩根手指可以移動地圖</span><button class="wb sm" data-tact="look">✅ 完成</button>`;}
  else if(tMode==='move'){h=`<span class="wbag">👆 點新的位置</span>`+(tGhost?`<button class="wb${tGhost.ok?'':' no'}" data-tact="domove">✅ 搬到這裡</button><span class="wbag">${tGhost.why||'搬家不用錢'}</span>`:'')+'<button class="wb sm" data-tact="look">✖ 不搬了</button>';}
  else if(tSel&&tSel.t==='house'){const k=tSel.key,hs=H.houseOf(S,k);if(!hs){tSel=null;return wBar();}
@@ -1718,6 +2506,8 @@ function drawGene(c,g,x,y,s,t,face,lab){if(!g||!g.parts)return;const P=g.parts,s
   else if(st===5){c.fillStyle='#bff8ff';c.beginPath();c.moveTo(0,0);c.lineTo(-16,-14);c.lineTo(-36,0);c.lineTo(-16,14);c.closePath();c.fill();c.strokeStyle='rgba(60,140,200,.7)';c.lineWidth=1.5;c.beginPath();c.moveTo(-16,-14);c.lineTo(-16,14);c.moveTo(0,0);c.lineTo(-36,0);c.stroke();}
   else if(st===6){c.fillStyle='#1a6fd6';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-18,-4,-30,-20);c.quadraticCurveTo(-26,0,-30,20);c.quadraticCurveTo(-18,4,0,0);c.fill();c.fillStyle='#7fe8ff';c.globalAlpha=.6;c.beginPath();c.ellipse(-20,0,6,3,0,0,6.28);c.fill();c.globalAlpha=1;}
   else if(st===7){c.fillStyle='#ffe066';c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?7:17;c.lineTo(-20+Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.fillStyle='#7a4a00';c.font='bold 13px system-ui';c.textAlign='center';c.fillText(String(1+Math.floor(t)%9),-20,5);c.textAlign='start';}
+  else if(st===8){c.fillStyle='#cfd8e3';c.beginPath();c.moveTo(0,-8);c.lineTo(-22,-12);c.lineTo(-22,12);c.lineTo(0,8);c.closePath();c.fill();c.fillStyle='#5d7286';c.fillRect(-28,-9,6,18); // v23 火箭推進尾：噴嘴＋火焰
+   const L=18+Math.sin(t*18+k)*5;c.fillStyle='#ff8a3d';c.beginPath();c.moveTo(-28,-7);c.lineTo(-28-L,0);c.lineTo(-28,7);c.closePath();c.fill();c.fillStyle='#fff3a8';c.beginPath();c.moveTo(-28,-3.5);c.lineTo(-28-L*.55,0);c.lineTo(-28,3.5);c.closePath();c.fill();}
   else{c.fillStyle=glow;c.beginPath();c.moveTo(0,-7);c.lineTo(-26,0);c.lineTo(0,7);c.closePath();c.fill();}c.restore();};
  const tails=(tx,ty)=>{for(let i=0;i<nT;i++){const off=nT>1?(i-(nT-1)/2)*Math.min(14,60/nT):0;tailEnd(tx,ty+off,i);}tagAt('tails',tx-40,ty+24);};
  // 身體
@@ -1741,7 +2531,7 @@ function drawGene(c,g,x,y,s,t,face,lab){if(!g||!g.parts)return;const P=g.parts,s
   for(let i=0;i<n;i++){const x0=-90+i*26,yy=Math.sin(t*2+i*.8)*5;c.fillStyle=gMain(g,i,n);c.beginPath();const w=30,h=34-Math.abs(i-3)*2;c.moveTo(x0+6,yy-h/2);c.lineTo(x0+w-6,yy-h/2);c.quadraticCurveTo(x0+w,yy-h/2,x0+w,yy-h/2+6);c.lineTo(x0+w,yy+h/2-6);c.quadraticCurveTo(x0+w,yy+h/2,x0+w-6,yy+h/2);c.lineTo(x0+6,yy+h/2);c.quadraticCurveTo(x0,yy+h/2,x0,yy+h/2-6);c.lineTo(x0,yy-h/2+6);c.quadraticCurveTo(x0,yy-h/2,x0+6,yy-h/2);c.fill();
    c.fillStyle=glow;c.beginPath();c.arc(x0+15,yy,3.5,0,6.28);c.fill();c.fillStyle=sub;c.fillRect(x0+4,yy+h/2-8,w-8,4);pts.push({x:x0+15,y:yy,r:12});}mid={x:-20,y:-14};head={x:72,y:-16};}
  // 鱗片裝甲
- const AR=[null,['#bff8ff','#ffffff'],['#ffd23f','#fff3c4'],['#2b2140','#7a5cff'],['rgba(205,246,255,.75)','#ffffff'],['#9fb3c4','#e8f0f6'],['#5b3aa8','#ff9df0'],['#efe3c2','#fffaf0'],['#0a2e5c','#5ff2ff']][P.armor];
+ const AR=[null,['#bff8ff','#ffffff'],['#ffd23f','#fff3c4'],['#2b2140','#7a5cff'],['rgba(205,246,255,.75)','#ffffff'],['#9fb3c4','#e8f0f6'],['#5b3aa8','#ff9df0'],['#efe3c2','#fffaf0'],['#0a2e5c','#5ff2ff'],['#1c1f26','#e8ecf2']][P.armor];
  if(AR)for(let i=0;i<pts.length;i++){const p=pts[i];for(let j=-1;j<=1;j++){const sx=p.x+j*p.r*.5,sy=p.y-p.r*.25;c.fillStyle=AR[0];c.beginPath();c.arc(sx,sy,p.r*.32,Math.PI,0);c.fill();c.fillStyle=AR[1];c.globalAlpha=.6+.3*Math.sin(t*3+i+j);c.beginPath();c.arc(sx-p.r*.08,sy-p.r*.12,p.r*.08,0,6.28);c.fill();c.globalAlpha=1;}}
  // 翅膀
  const nW=P.wing?Math.min(gCnt(g,'wings'),GMAXD.wings):0,flap=Math.sin(t*4)*.3;
@@ -1756,6 +2546,7 @@ function drawGene(c,g,x,y,s,t,face,lab){if(!g||!g.parts)return;const P=g.parts,s
   else if(st===9){c.save();c.scale(1.5,1.5);c.fillStyle=glow;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-20,-70,40,-60);c.quadraticCurveTo(26,-30,30,-6);c.closePath();c.fill();c.fillStyle=sub;c.globalAlpha=.5;c.beginPath();c.moveTo(4,-6);c.quadraticCurveTo(-8,-56,32,-52);c.lineTo(24,-10);c.fill();c.globalAlpha=1;c.restore();}
   else if(st===10){c.strokeStyle='#3fae5a';c.lineWidth=6;c.lineCap='round';for(let j=0;j<3;j++){c.beginPath();c.moveTo(j*5,0);for(let y=0;y<5;y++)c.quadraticCurveTo(j*5+(y%2?12:-12)+Math.sin(t*3+j)*3,-y*12-6,j*5,-(y+1)*12);c.stroke();}}
   else if(st===11){c.fillStyle=sub;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-16,-60,36,-54);c.quadraticCurveTo(24,-26,28,-4);c.closePath();c.fill();c.fillStyle=glow;c.font='bold 13px system-ui';c.fillText('A',2,-36);c.fillText('B',12,-24);c.fillText('C',18,-12);}
+  else if(st===12){c.save();c.rotate(-.15);c.fillStyle='#9fb3c4';c.fillRect(-2,-62,4,62);for(let j=0;j<3;j++){c.fillStyle='#1a3f8f';c.fillRect(4,-60+j*19,34,16);c.strokeStyle='#8fc7ff';c.lineWidth=1;c.strokeRect(4,-60+j*19,34,16);c.beginPath();c.moveTo(21,-60+j*19);c.lineTo(21,-44+j*19);c.stroke();c.fillStyle='rgba(255,255,255,'+(.15+.2*Math.abs(Math.sin(t*2+j+k)))+')';c.fillRect(6,-58+j*19,8,5);}c.restore();} // v23 太陽能板翼
   else if(st===7){c.fillStyle='#160d3a';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-24,-66,36,-58);c.quadraticCurveTo(24,-28,30,-4);c.closePath();c.fill();c.fillStyle='#fff';for(let j=0;j<6;j++){c.globalAlpha=.4+.5*Math.abs(Math.sin(t*2+j+k));c.beginPath();c.arc(4+j*5,-12-j*7,1.6,0,6.28);c.fill();}c.globalAlpha=1;}};
  if(nW){c.save();c.translate(mid.x,mid.y-10);const sp=nW>1?Math.min(.35,1.8/nW):0,sc=nW>6?.8:1;for(let i=0;i<nW;i++){c.save();c.rotate(-.2+(i-(nW-1)/2)*sp-flap*(P.wing===3?.5:1));c.scale(sc,sc);wing(P.wing,i);c.restore();}c.restore();tagAt('wings',mid.x+30,mid.y-70);}
  // 頭（可以很多個）
@@ -1771,6 +2562,8 @@ function drawGene(c,g,x,y,s,t,face,lab){if(!g||!g.parts)return;const P=g.parts,s
   else if(st===7){c.fillStyle='rgba(190,240,255,.85)';c.beginPath();c.moveTo(-6,0);c.lineTo(-3,-24);c.lineTo(2,-34);c.lineTo(6,-24);c.lineTo(8,0);c.closePath();c.fill();c.fillStyle='#fff';c.globalAlpha=.7;c.fillRect(0,-26,2,20);c.globalAlpha=1;}
   else if(st===8){c.fillStyle='#9fb3c4';c.fillRect(-4,-26,8,26);c.fillStyle='#5d7286';c.fillRect(-6,-30,12,6);c.fillStyle='#ff5d73';c.beginPath();c.arc(0,-33,3,0,6.28);c.fill();}
   else if(st===11){for(let j=0;j<4;j++){const sz=9-j*1.6;c.fillStyle=j%2?'#ffffff':'#ffd6e8';c.fillRect(-sz/2+(j%2?2:-2),-6-j*8-sz,sz,sz);c.strokeStyle='rgba(150,190,220,.8)';c.lineWidth=1;c.strokeRect(-sz/2+(j%2?2:-2),-6-j*8-sz,sz,sz);}}
+  else if(st===12){c.strokeStyle='#cfd8e3';c.lineWidth=3;c.beginPath();c.moveTo(0,0);c.lineTo(0,-30);c.stroke();c.fillStyle='#9fb3c4';c.beginPath();c.ellipse(0,-30,9,4,0,0,6.28);c.fill();c.fillStyle='#ff5d73';c.beginPath();c.arc(0,-36,3.2,0,6.28);c.fill(); // v23 天線角
+   c.strokeStyle='rgba(120,220,255,'+(.4+.4*Math.sin(t*5))+')';c.lineWidth=1.5;for(let j=1;j<3;j++){c.beginPath();c.arc(0,-36,j*6,Math.PI*1.2,Math.PI*1.8);c.stroke();}}
   else if(st===9){c.fillStyle='rgba(190,240,255,.92)';c.beginPath();c.moveTo(-7,0);c.lineTo(-2,-34);c.lineTo(1,0);c.closePath();c.fill();c.fillStyle='#fff';c.globalAlpha=.7;c.fillRect(-4,-24,1.6,18);c.globalAlpha=1; // 冰火角：左邊冰、右邊火
    const fl=Math.sin(t*9)*3;c.fillStyle='#ff6b2e';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(10,-14,3+fl*.5,-32-fl);c.quadraticCurveTo(14,-14,9,0);c.closePath();c.fill();c.fillStyle='#ffe27a';c.beginPath();c.moveTo(2,0);c.quadraticCurveTo(8,-10,4+fl*.3,-20);c.quadraticCurveTo(10,-8,7,0);c.closePath();c.fill();}
   else if(st===10){c.lineCap='butt';c.lineWidth=7;c.strokeStyle='#ff4d5e';c.beginPath();c.arc(0,-18,9,Math.PI*.5,Math.PI*1.5,false);c.stroke();c.strokeStyle='#3f8cff';c.beginPath();c.arc(0,-18,9,Math.PI*1.5,Math.PI*2.5,false);c.stroke(); // 磁力角：紅色 N、藍色 S 的馬蹄形磁鐵
@@ -1910,6 +2703,98 @@ function gFrame(now){if(!gOn)return;requestAnimationFrame(gFrame);const c=gc;c.s
 function drawGenesInGarden(){if(!S.genes)return;const base=Math.min(W*.24,Hh*.42,200);for(const g of S.genes)if(g.out)drawGene(ctx,g,g.x*W,g.y*Hh,base,T+g.id,g.vx<0?-1:1);}
 window.__geneTest={open:geneOpen,close:geneClose,get d(){return gD;},get tab(){return gTab;},get mode(){return gMode;},bad:gBad,input:gInput,render:gRender,draw:drawGene,card:drawCard};
 
+// ================= v24 注意力主權規範：畫面（遊戲時間、我想試試看、任務難度、中途離開先結算） =================
+// 規則在 logic.js（ptState、ptStart、ptTimeUp、goalAdd…）。這段放在 view.js 同一個閉包裡（build.py 插進來），所以可以用 S、H、open、close、toast、say。
+// ---------- 任務中途按 ✕：先請任務頁結算（撿到的東西帶回來），一下子沒回應就直接回家 ----------
+function quitMission(){if(!racing)return;const r=racing;if(pending||r.done){endRace();return;} // 這一場已經結算過了，直接回家
+ if(r.quitting)return;r.quitting=true;
+ try{$('racef').contentWindow.postMessage({src:'rexhatch',type:'quit'},'*');}catch(_){}
+ setTimeout(()=>{if(racing===r)endRace();},1200);}
+// 挑戰難度贏了：日誌記一個小徽章（獎品不因難度變多）
+const MNAME={race:'海底競速',league:'巨龍聯盟',rts:'深海基地',shoot:'深海巨龍射擊',bub:'泡泡小龍',brawl:'巨龍競技場',snake:'海底貪食龍',eggs:'元素蛋堆堆樂',spit:'Rex 吐痰攻擊'};
+function badgeIfWin(d){if(!racing||racing.diff!==2||racing.badged)return;const won=racing.type==='race'?(+d.place>=1&&+d.place<=3&&d.fin):racing.type==='snake'?!!d.win:racing.type==='eggs'?!!d.win:!!d.win;
+ if(won){racing.badged=true;H.diffBadge(S,MNAME[racing.type]||'任務');}}
+const DIFF_TIP=['敵人比較慢、比較少，適合放鬆玩','原本的難度','比較快、比較多，想挑戰自己再選'];
+function diffSel(){const d=H.mdiff(S);return `<div class="dsel" role="group" aria-label="任務難度"><span>任務難度：</span>${H.DIFF_N.map((n,i)=>`<button class="${i===d?'on':''}" data-md="${i}">${['🐢','🐬','🔥'][i]} ${n}</button>`).join('')}</div><p class="note" style="margin-top:0">${DIFF_TIP[d]}。獎品一樣多${d===2?'，贏了日誌會多一個 🏅':''}。</p>`;}
+// ---------- 🎯 我想試試看 ----------
+function goalsHtml(){const G=H.goalsOf(S),act=G.filter(g=>!g.done),done=G.filter(g=>g.done).slice(-5).reverse();let h=`<h2>🎯 我想試試看</h2><p class="story">自己挑最多 ${H.GOAL_MAX} 件想做的事。下面的提示列會提醒你；做到了會記進探索日誌。</p>`;
+ if(act.length)h+=act.map(g=>`<div class="gl"><span>${g.t}</span><button class="chip" data-gd="${g.id}">✅ 做到了</button><button class="chip" data-gx="${g.id}" aria-label="拿掉">✕</button></div>`).join('');else h+='<p class="story" style="opacity:.8">還沒有選。從下面挑一個吧！</p>';
+ if(act.length<H.GOAL_MAX){const op=H.goalOpts(S).filter(o=>!act.some(g=>g.id===o.id));const grp={};for(const o of op)(grp[o.g]=grp[o.g]||[]).push(o);
+  h+='<div class="gopts">'+Object.keys(grp).map(k=>`<h3>${k}</h3>`+grp[k].map(o=>`<button class="gopt" data-ga="${o.id}">${o.t}</button>`).join('')).join('')+'</div>';}
+ else h+=`<p class="note">已經選了 ${H.GOAL_MAX} 個，做到或拿掉一個再選新的。</p>`;
+ if(done.length)h+='<h3>做到了</h3>'+done.map(g=>`<p class="story" style="margin:2px">✅ ${g.t}</p>`).join('');
+ return h+'<div class="why" id="gwhy"></div><button class="big" data-act="close">好</button>';}
+// ---------- ⏰ 遊戲時間 ----------
+const PTK='rexpt_seen';
+const pad=n=>(n<10?'0':'')+n,hhmm=ms=>{const d=new Date(ms);return d.getHours()+':'+pad(d.getMinutes());};
+const REST_IDEAS=['📚 看一本書','📄 折一隻紙龍','🖍️ 畫一條自己的龍','🏃 出去跑一跑、跳一跳','🔍 去外面找找看有什麼小生物','🧱 用積木蓋一座研究站','🤸 伸伸懶腰、喝杯水'];
+let ptPick=null,ptMode='',ptAdultQ=null,ptAdultOK=false,ptLastMin=-1;
+function ptOverlay(){let e=$('ptlock');if(!e){e=document.createElement('div');e.id='ptlock';e.hidden=true;e.innerHTML='<div class="card" id="ptcard"></div>';document.body.appendChild(e);e.addEventListener('click',ptClick);}return e;}
+function ptShow(mode){const e=ptOverlay();ptMode=mode;e.hidden=false;ptRender();}
+function ptHide(){const e=$('ptlock');if(e)e.hidden=true;ptMode='';ptAdultOK=false;ptAdultQ=null;}
+function restLeft(){const p=H.ptOf(S);return Math.max(0,p.lock-Date.now());}
+function ptRender(){const p=H.ptOf(S),c=$('ptcard');if(!c)return;let h='';
+ if(ptAdultQ&&!ptAdultOK){h=`<h2>👩 請大人來</h2><p class="story">這一步要大人幫忙。請算出：</p><p class="rcbig" style="font-size:34px">${ptAdultQ[0]} × ${ptAdultQ[1]} = ?</p><input id="ptans" type="number" inputmode="numeric" style="font-size:26px;width:140px;text-align:center;border-radius:12px;padding:6px;border:2px solid var(--line);background:#021431;color:#fff"><br><button class="big" data-pt="aok">確定</button><button class="big alt" data-pt="aback">回去</button><div class="why" id="ptwhy"></div>`;}
+ else if(ptAdultOK){h=`<h2>👩 大人設定</h2><p class="story">遊戲時間設定存在這台裝置的瀏覽器和 Claude 帳號存檔裡。</p>`+
+  (H.ptState(S,Date.now())==='rest'?'<button class="big" data-pt="aunlock">結束休息，現在可以玩</button>':'')+
+  (p.on?'<button class="big alt" data-pt="aoff">關掉遊戲時間設定</button>':'<button class="big" data-pt="aon">打開遊戲時間設定</button>')+'<button class="big alt" data-pt="aback">回去</button>';}
+ else if(ptMode==='start'){if(!ptPick)ptPick={min:p.min,rest:p.rest};
+  const row=(L,k,u)=>`<div class="ptrow">${L.map(v=>`<button class="${ptPick[k]===v?'on':''}" data-pk="${k}" data-pv="${v}">${v} ${u}</button>`).join('')}</div>`;
+  h=`<h2>⏰ 這次想玩多久？</h2><button class="say" data-pt="say1" aria-label="念給我聽">🔊</button><p class="story">自己決定。時間到了遊戲會自動存好、休息一下，蛋和龍會自己長大。</p>${row(H.PT_MIN,'min','分鐘')}
+  <h2 style="font-size:20px">玩完要休息多久？</h2>${row(H.PT_REST,'rest','分鐘')}<p class="story">這次：玩 <b>${ptPick.min}</b> 分鐘，再休息 <b>${ptPick.rest}</b> 分鐘。</p>
+  <button class="big" data-pt="go">▶ 開始玩</button><button class="big alt" data-pt="goal">🎯 先選想試試看的事</button><p class="note"><button class="chip" style="display:inline-flex" data-pt="adult">👩 大人</button></p>`;}
+ else if(ptMode==='rest'){const left=restLeft(),m=Math.ceil(left/60000);
+  h=`<h2>⏰ 時間到了，休息一下！</h2><button class="say" data-pt="say2" aria-label="念給我聽">🔊</button><p class="story">遊戲已經存好了。蛋會自己孵、龍會自己長大，回來就看得到。</p>
+  <p class="rcbig" style="font-size:26px">再 ${m} 分鐘就可以再玩</p><p class="story">大約 ${hhmm(p.lock)} 以後</p>
+  <h2 style="font-size:20px">休息的時候可以：</h2><div class="ideas">${REST_IDEAS.map(x=>`<span>${x}</span>`).join('')}</div>
+  <p class="note"><button class="chip" style="display:inline-flex" data-pt="adult">👩 大人</button></p>`;}
+ else if(ptMode==='info'){const left=Math.max(0,p.end-Date.now()),m=Math.ceil(left/60000);
+  h=`<h2>⏰ 遊戲時間</h2><p class="story">這次玩 ${p.min} 分鐘，還有大約 <b>${m}</b> 分鐘；時間到會休息 ${p.rest} 分鐘。</p>
+  <button class="big alt" data-pt="stop">✋ 我玩夠了，現在去休息</button><button class="big" data-pt="close">繼續玩</button><p class="note"><button class="chip" style="display:inline-flex" data-pt="adult">👩 大人</button></p>`;}
+ else if(ptMode==='off'){h=`<h2>⏰ 遊戲時間設定</h2><p class="story">現在沒有打開。打開以後，每次開始玩會先自己選要玩多久、休息多久。</p><button class="big" data-pt="on">打開</button><button class="big alt" data-pt="close">好</button>`;}
+ c.innerHTML=h;const inp=$('ptans');if(inp)setTimeout(()=>{try{inp.focus();}catch(_){}},50);}
+function ptSay(){const p=H.ptOf(S);if(ptMode==='start')say('這次想玩多久？自己決定。時間到了遊戲會自動存好、休息一下，蛋和龍會自己長大。');
+ else if(ptMode==='rest')say('時間到了，休息一下！遊戲已經存好了。再'+Math.ceil(restLeft()/60000)+'分鐘就可以再玩。休息的時候可以看書、折紙、畫龍，或出去跑一跑。');}
+function ptClick(ev){const t=ev.target&&ev.target.closest&&ev.target.closest('button');if(!t)return;audio();const a=t.dataset||{},now=Date.now();
+ if(a.pk){ptPick[a.pk]=+a.pv;ptRender();return;}
+ const k=a.pt;if(!k)return;
+ if(k==='say1'||k==='say2'){ptSay();return;}
+ if(k==='go'){const w=H.ptStart(S,now,ptPick.min,ptPick.rest);if(w){toast(w);return;}ptPick=null;store();cloudSave();ptHide();toast('⏰ 這次玩 '+H.ptOf(S).min+' 分鐘，玩得開心！');panel();return;}
+ if(k==='goal'){const w=H.ptStart(S,now,ptPick.min,ptPick.rest);if(w)return;ptPick=null;store();ptHide();open('goals');return;}
+ if(k==='stop'){const p=H.ptOf(S);p.end=now;H.ptTimeUp(S,now);store();cloudSave();ptShow('rest');ptSay();return;}
+ if(k==='close'){ptHide();return;}
+ if(k==='on'){H.ptAdult(S,'on');store();cloudSave();ptPick=null;ptShow('start');return;}
+ if(k==='adult'){ptAdultQ=[12+Math.floor(Math.random()*8),3+Math.floor(Math.random()*7)];ptAdultOK=false;ptRender();return;}
+ if(k==='aback'){ptAdultQ=null;ptAdultOK=false;ptRender();return;}
+ if(k==='aok'){const v=+(($('ptans')||{}).value||'');if(ptAdultQ&&v===ptAdultQ[0]*ptAdultQ[1]){ptAdultOK=true;ptRender();}else{const e=$('ptwhy');if(e)e.textContent='不對喔，請大人再算一次';}return;}
+ if(!ptAdultOK)return;
+ if(k==='aunlock'){H.ptAdult(S,'unlock');store();cloudSave();ptAdultOK=false;ptAdultQ=null;ptPick=null;ptShow('start');return;}
+ if(k==='aoff'){H.ptAdult(S,'off');store();cloudSave();ptHide();panel();toast('⏰ 遊戲時間設定關掉了');return;}
+ if(k==='aon'){H.ptAdult(S,'on');store();cloudSave();ptAdultOK=false;ptAdultQ=null;ptPick=null;ptShow('start');return;}}
+function ptWarn(msg){let e=$('ptwarn');if(!e){e=document.createElement('div');e.id='ptwarn';document.body.appendChild(e);}e.textContent=msg;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),7000);}
+// 每秒看一次（主迴圈 frame 每一格叫 ptFrame；任務關開著時也會叫）
+function ptTick(){if(!S)return;if(window.__PT_DEFAULT_OFF&&!S.ptTestInit){S.ptTestInit=1;H.ptAdult(S,'off');} // 內部測試版：遊戲時間設定預設關掉（可以在 ⏰ 打開）
+ const now=Date.now(),p=H.ptOf(S);let st=H.ptState(S,now);
+ if(p.on&&p.end>0&&now>=p.end){if(racing)quitMission();H.ptTimeUp(S,now);store();cloudSave();st=H.ptState(S,now);if(st==='rest'){ptShow('rest');setTimeout(ptSay,300);}}
+ const pm=$('ptm');if(pm)pm.textContent=st==='off'?'':st==='play'?Math.ceil((p.end-now)/60000)+'':st==='rest'?'休息':'';
+ if(st==='play'){if(ptMode==='start'||ptMode==='rest')ptHide();if(ptMode==='info'){const m=Math.ceil((p.end-now)/60000);if(m!==ptLastMin){ptLastMin=m;ptRender();}}
+  if(!p.warned&&p.end-now<=60000){p.warned=true;store();ptWarn('⏰ 再 1 分鐘就要休息囉，可以先把手上的事做完');say('再一分鐘就要休息囉，可以先把手上的事做完。');}}
+ else if(st==='rest'){if(ptMode!=='rest'&&!ptAdultQ)ptShow('rest');else if(ptMode==='rest'&&!ptAdultQ){const m=Math.ceil(restLeft()/60000);if(m!==ptLastMin){ptLastMin=m;ptRender();}}}
+ else if(st==='free'){if(ptMode!=='start'&&!ptAdultQ){ptPick=null;ptShow('start');}}
+ else if(st==='off'){if(ptMode==='start'||ptMode==='rest')ptHide();}
+ if(H.goalScan(S)){store();onEvents();}}
+$('ptb').addEventListener('click',()=>{audio();const st=H.ptState(S,Date.now());if(st==='off')ptShow('off');else if(st==='play')ptShow('info');else ptTick();});
+$('goalb').addEventListener('click',()=>{audio();open('goals');});
+// 畫面上的視窗（renderModal、點按鈕）先看這裡
+function govModal(m){if(m.kind!=='goals')return false;card.innerHTML='<button class="x" data-act="close" aria-label="關閉">✕</button>'+goalsHtml();return true;}
+function govClick(a){
+ if(a.md!=null){H.setMdiff(S,+a.md);store();SFX.pick();renderModal();return true;}
+ if(a.ga){const w=H.goalAdd(S,a.ga);if(w){SFX.no();const e=$('gwhy');if(e)e.textContent=w;}else{SFX.buy();store();renderModal();toast('🎯 好！提示列會提醒你');}return true;}
+ if(a.gd){if(H.goalDone(S,a.gd)){store();onEvents();renderModal();}return true;}
+ if(a.gx){if(H.goalDrop(S,a.gx)){store();renderModal();}return true;}
+ return false;}
+let ptAcc=1;function ptFrame(dt){ptAcc+=dt;if(ptAcc>=1){ptAcc=0;ptTick();}} // 主迴圈每一格都會叫（任務關開著時也會）
+
 panel();requestAnimationFrame(frame);cloudState='off';if(awayR)setTimeout(()=>showAway(awayR),400);
 window.__hatchTest={cloud:()=>({state:cloudState,path:cloudPath,pend:!!cloudPend}),cloudSave,racing:()=>racing,goRace,goLeague,endRace,S:()=>S,tapAt,open,close,modal:()=>modal,fx};
 })();
@@ -2001,6 +2886,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);
@@ -2016,7 +2902,7 @@ function speakRaw(t,lang){stop();try{const u=new W.SpeechSynthesisUtterance(clea
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script><!--/REXTTS-->
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/28-v22 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/30-v32 web</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>

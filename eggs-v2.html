@@ -39,12 +39,13 @@ body:not(.btns) .pad{display:none!important}body:not(.btns) #stage{left:0;right:
 </head>
 <body>
 <div id="stage"><canvas id="cv" aria-label="元素蛋堆堆樂的畫面"></canvas></div>
-<div id="hud"><span class="chip">⭐ <b id="score">0</b></span><span class="chip">🐣 <b id="babies">0</b></span><span id="sp"></span><button class="chip" id="quit" aria-label="結束這一場">🏠 結束</button><button class="chip" id="ctlb" style="touch-action:manipulation">🎮 改成按鈕</button><button class="chip" id="sndb" aria-label="聲音">🔊</button></div>
+<div id="hud"><span class="chip">⭐ <b id="score">0</b></span><span class="chip">🐣 <b id="babies">0</b></span><span class="chip">🥚 <b id="goal">第 1/4 關</b></span><span id="sp"></span><button class="chip" id="quit" aria-label="結束這一場">🏠 結束</button><button class="chip" id="ctlb" style="touch-action:manipulation">🎮 改成按鈕</button><button class="chip" id="sndb" aria-label="聲音">🔊</button></div>
 <div class="pad" id="padl"><button id="bl" aria-label="往左">◀</button><button id="br" aria-label="往右">▶</button></div>
 <div class="pad" id="padr"><button id="bdown" aria-label="快點掉下去">▼</button><button id="brot" aria-label="轉方向">⟳</button></div>
-<div id="toast"></div><div id="err"></div><div id="ver">v5</div>
+<div id="toast"></div><div id="err"></div><div id="ver">v6</div>
 <div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo 深海孵龍站</small>🥚 元素蛋堆堆樂</h1>
  <p>兩顆一組的元素蛋會慢慢掉進珊瑚蛋窩。左右移動、轉方向，讓 4 顆以上一樣顏色的蛋碰在一起，牠們就會孵化消掉。消掉以後上面的蛋掉下來又連成一串，就是連鎖，會跳出龍寶寶！</p>
+ <p>一共 4 關，每關孵化夠多顆蛋就過關（上面的 🥚 會顯示還差幾顆）。蛋掉下來的速度每關固定，不會越來越快；堆滿了可以免費再試這一關。</p>
  <button class="go" id="go">出發！</button><p style="font-size:13px;opacity:.7">手指在畫面上左右拖，蛋就跟著手指走；點一下轉方向；往下滑掉快一點。想用按鈕就按右上角 🎮。電腦：方向鍵、↑ 或空白鍵轉方向。</p></div></div>
 <div class="ov" id="end"><div class="box"><h1 id="etitle"></h1><p id="esub"></p><button class="go" id="again">再玩一次</button><button class="opt" id="tohome">回選單</button></div></div>
 <script>
@@ -205,6 +206,9 @@ const EL={water:{c:'#3fb6ff',d:'#1f7fc4',i:'💧',baby:'little_ancient'},light:{
 const KINDS=Object.keys(EL);
 const MQ=(()=>{const o={};try{for(const m of (location.hash||'').slice(1).split('&')){const [a,b]=m.split('=');if(a)o[a]=decodeURIComponent(b||'');}}catch(_){}return o;})();
 const MISSION=MQ.mission==='1';
+// v24（注意力主權規範：每關有明確終點、不無限循環）：改成 4 關，每關孵化夠多顆蛋就過關，關卡裡不會越來越快；難度由孩子在孵龍站選
+const DIFF=Math.max(0,Math.min(2,+MQ.diff||0)),DSLOW=[1.25,1,.82][DIFF];
+const LEVELS=[{goal:16,fall:1.0},{goal:24,fall:.9},{goal:32,fall:.8},{goal:40,fall:.7}];
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexeggs'},o),'*');}catch(_){}};
 // ---------- 聲音 ----------
 let AC=null,snd=true;
@@ -218,23 +222,25 @@ function fit(){const r=stage.getBoundingClientRect();DPR=Math.min(2,window.devic
  const cw=Math.round(W*DPR),ch=Math.round(H*DPR);if(cv.width!==cw)cv.width=cw;if(cv.height!==ch)cv.height=ch;K=Math.min(W/VW,H/VH);OX=(W-VW*K)/2;OY=(H-VH*K)/2;}
 fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
 // ---------- 遊戲 ----------
-let G=null,runs=0;const run={best:0,cleared:{},babies:0,games:0};
+let G=null,runs=0,LV=0;const run={best:0,cleared:{},babies:0,games:0,score:0,levels:0,sent:false};
 const rk=()=>KINDS[Math.floor(Math.random()*KINDS.length)];
 const ROT=[[0,-1],[1,0],[0,1],[-1,0]]; // 第二顆蛋在第一顆的：上、右、下、左
-function newGame(){G={grid:Array.from({length:ROWS},()=>Array(COLS).fill(null)),cur:null,next:[rk(),rk()],state:'drop',t:0,score:0,babies:0,chain:0,popT:0,popping:[],pops:[],fx:[],texts:[],time:0,cleared:{},soft:false,lockT:0,over:false};spawn();}
+function newGame(){G={lv:LV,hatched:0,grid:Array.from({length:ROWS},()=>Array(COLS).fill(null)),cur:null,next:[rk(),rk()],state:'drop',t:0,score:0,babies:0,chain:0,popT:0,popping:[],pops:[],fx:[],texts:[],time:0,cleared:{},soft:false,lockT:0,over:false};spawn();}
 function cells(p){const [dx,dy]=ROT[p.r];return [{x:p.x,y:p.y,k:p.a},{x:p.x+dx,y:p.y+dy,k:p.b}];}
 function fits(p){for(const c of cells(p)){if(c.x<0||c.x>=COLS||c.y>=ROWS)return false;if(c.y>=0&&G.grid[c.y][c.x])return false;}return true;}
 function spawn(){const p={x:3,y:1,r:0,a:G.next[0],b:G.next[1]};G.next=[rk(),rk()];if(!fits(p)||G.grid[1][3]||G.grid[0][3]){gameOver();return;}G.cur=p;G.state='drop';G.t=0;G.lockT=0;}
 function move(dx){const g=G;if(!g||g.state!=='drop'||!g.cur)return false;const p={...g.cur,x:g.cur.x+dx};if(fits(p)){g.cur=p;SFX.move();return true;}return false;}
 function rotate(){const g=G;if(!g||g.state!=='drop'||!g.cur)return;const r=(g.cur.r+1)%4;for(const dx of [0,-1,1]){const p={...g.cur,r,x:g.cur.x+dx};if(fits(p)){g.cur=p;SFX.rot();return;}}
  const p={...g.cur,r:(g.cur.r+2)%4};if(fits(p)){g.cur=p;SFX.rot();}}
-const fallEvery=()=>Math.max(.42,.95-G.score/4000); // 每幾秒掉一格：一開始很慢
+const fallEvery=()=>LEVELS[G.lv].fall*DSLOW; // 每幾秒掉一格：每關固定，不會越玩越快
 function lock(){const g=G;for(const c of cells(g.cur))if(c.y>=0)g.grid[c.y][c.x]={k:c.k,dy:0};else{gameOver();return;}g.cur=null;g.chain=0;SFX.land();g.state='settle';g.t=0;}
 function gravity(){let moved=false;for(let x=0;x<COLS;x++)for(let y=ROWS-2;y>=0;y--){const e=G.grid[y][x];if(e&&!G.grid[y+1][x]){G.grid[y+1][x]=e;G.grid[y][x]=null;e.dy=-1;moved=true;}}return moved;}
 function groups(){const seen=new Set(),out=[];for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const e=G.grid[y][x];if(!e||seen.has(y*COLS+x))continue;const st=[[x,y]],grp=[];seen.add(y*COLS+x);
  while(st.length){const [cx0,cy0]=st.pop();grp.push([cx0,cy0]);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx0+dx,ny=cy0+dy;if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;const o=G.grid[ny][nx];if(o&&o.k===e.k&&!seen.has(ny*COLS+nx)){seen.add(ny*COLS+nx);st.push([nx,ny]);}}}
  if(grp.length>=4)out.push({k:e.k,cells:grp});}return out;}
-function gameOver(){const g=G;if(g.over)return;g.over=true;g.state='over';g.t=0;SFX.over();runs++;run.games++;run.best=Math.max(run.best,g.score);run.babies+=g.babies;for(const k in g.cleared)run.cleared[k]=(run.cleared[k]||0)+g.cleared[k];}
+function bank(g){if(g.banked)return;g.banked=true;run.score+=g.score;run.best=Math.max(run.best,run.score);run.babies+=g.babies;for(const k in g.cleared)run.cleared[k]=(run.cleared[k]||0)+g.cleared[k];}
+function gameOver(){const g=G;if(g.over)return;g.over=true;g.win=false;g.state='over';g.t=0;SFX.over();runs++;run.games=Math.max(1,run.games);bank(g);}
+function levelClear(){const g=G;if(g.over)return;g.over=true;g.win=true;g.state='over';g.t=0;SFX.baby();run.games=Math.max(1,run.games);run.levels=Math.max(run.levels,g.lv+1);bank(g);}
 function step(dt){const g=G;g.time+=dt;for(const f of g.fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=60*dt;}g.fx=g.fx.filter(f=>f.t<f.life);
  for(const s of g.texts){s.t+=dt;s.y-=18*dt;}g.texts=g.texts.filter(s=>s.t<1.3);for(const b of g.pops){b.t+=dt;b.y-=40*dt;}g.pops=g.pops.filter(b=>b.t<2);
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const e=g.grid[y][x];if(e&&e.dy<0)e.dy=Math.min(0,e.dy+dt*10);}
@@ -243,12 +249,12 @@ function step(dt){const g=G;g.time+=dt;for(const f of g.fx){f.t+=dt;f.x+=f.vx*dt
   // 按住左右會一直走
   for(const [k,dx] of [['left',-1],['right',1]]){if(btn[k]||keys[k==='left'?'ArrowLeft':'ArrowRight']||keys[k==='left'?'KeyA':'KeyD']){hold[k]=(hold[k]||0)+dt;if(hold[k]>.22){hold[k]=.12;move(dx);}}else hold[k]=0;}}
  else if(g.state==='settle'){g.t+=dt;if(g.t>=.06){g.t=0;if(!gravity()){const gs=groups();if(gs.length){g.chain++;g.popping=gs;g.state='pop';g.popT=.45;}else{if(g.chain>=2){}spawn();}}}}
- else if(g.state==='pop'){g.popT-=dt;if(g.popT<=0){let n=0;for(const grp of g.popping){for(const [x,y] of grp.cells){g.grid[y][x]=null;n++;burst(x,y,EL[grp.k].c);}g.cleared[grp.k]=(g.cleared[grp.k]||0)+grp.cells.length;
+ else if(g.state==='pop'){g.popT-=dt;if(g.popT<=0){let n=0;for(const grp of g.popping){for(const [x,y] of grp.cells){g.grid[y][x]=null;n++;burst(x,y,EL[grp.k].c);}g.cleared[grp.k]=(g.cleared[grp.k]||0)+grp.cells.length;g.hatched+=grp.cells.length;
    const cxp=WX+(grp.cells.reduce((s,c)=>s+c[0],0)/grp.cells.length+.5)*CS,cyp=WY+(grp.cells.reduce((s,c)=>s+c[1],0)/grp.cells.length+.5)*CS;
    if(g.chain>=2||grp.cells.length>=6){g.babies++;g.pops.push({k:EL[grp.k].baby,x:cxp,y:cyp,t:0});SFX.baby();}}
   const pts=n*10*g.chain*(1+Math.max(0,g.popping.length-1)*.5);g.score+=Math.round(pts);SFX.pop(g.chain);
   const c0=g.popping[0].cells[0];text(WX+(c0[0]+.5)*CS,WY+c0[1]*CS,(g.chain>=2?g.chain+' 連鎖！':'孵化了！')+' +'+Math.round(pts));if(g.chain>=2)toast('🐣 '+g.chain+' 連鎖！龍寶寶跳出來了');
-  g.popping=[];g.state='settle';g.t=0;}}
+  g.popping=[];g.state='settle';g.t=0;if(g.hatched>=LEVELS[g.lv].goal)levelClear();}}
  else if(g.state==='over'){g.t+=dt;if(g.t>1.2&&g.state==='over'){g.state='shown';showEnd();}}}
 function burst(x,y,c){for(let i=0;i<8;i++){const a=Math.random()*6.28,s=40+Math.random()*80;G.fx.push({x:WX+(x+.5)*CS,y:WY+(y+.5)*CS,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,t:0,life:.5+Math.random()*.3,c});}}
 function text(x,y,s){G.texts.push({x,y,s,t:0});}
@@ -280,7 +286,7 @@ function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03183a';cx.fil
  for(const b of g.pops){const k='s05_'+b.k;cx.save();cx.globalAlpha=Math.min(1,2-b.t);cx.translate(b.x,b.y);const s=.6+Math.min(1,b.t*3)*.4;cx.scale(s,s);
   if(ok(k)){const im=IMG[k],w=70,h=w*im.naturalHeight/im.naturalWidth;cx.drawImage(im,-w/2,-h/2,w,h);}else{cx.font='28px system-ui';cx.textAlign='center';cx.fillText('🐉',0,0);}cx.restore();}
  cx.font='bold 13px system-ui';cx.textAlign='center';for(const s of g.texts){cx.globalAlpha=Math.max(0,1-s.t/1.3);cx.fillStyle='#ffe58a';cx.strokeStyle='rgba(0,0,0,.6)';cx.lineWidth=3;cx.strokeText(s.s,s.x,s.y);cx.fillText(s.s,s.x,s.y);}cx.globalAlpha=1;
- $('score').textContent=g.score;$('babies').textContent=g.babies;}
+ $('score').textContent=run.score+g.score*(g.banked?0:1);$('babies').textContent=g.babies;{const e=$('goal');if(e)e.textContent='第 '+(g.lv+1)+'/'+LEVELS.length+' 關・'+Math.min(g.hatched,LEVELS[g.lv].goal)+'/'+LEVELS[g.lv].goal;}}
 // ---------- 操作 ----------
 const keys={},btn={left:false,right:false,down:false},hold={};let swDown=false;
 addEventListener('keydown',e=>{if(keys[e.code])return;keys[e.code]=true;audio();if(e.code==='ArrowLeft'||e.code==='KeyA'){move(-1);hold.left=0;}else if(e.code==='ArrowRight'||e.code==='KeyD'){move(1);hold.right=0;}else if(e.code==='ArrowUp'||e.code==='KeyW'||e.code==='Space'||e.code==='KeyX')rotate();if(/^Arrow|^Space$/.test(e.code)&&e.preventDefault)e.preventDefault();});
@@ -300,18 +306,29 @@ const swEnd=()=>{if(sw&&!sw.moved)rotate();sw=null;swDown=false;};stage.addEvent
 let ctlMode='touch';try{if(localStorage.getItem('rexeggs_ctl')==='btn')ctlMode='btn';}catch(_){}
 function setCtl(m){ctlMode=m;{const B=document.body;if(B&&B.classList&&B.classList.toggle)B.classList.toggle('btns',m==='btn');}const b=$('ctlb');if(b)b.textContent=m==='btn'?'👆 改成觸控':'🎮 改成按鈕';try{localStorage.setItem('rexeggs_ctl',m);}catch(_){}setTimeout(fit,0);fit();}
 $('ctlb')&&$('ctlb').addEventListener('click',()=>{audio();setCtl(ctlMode==='btn'?'touch':'btn');});setCtl(ctlMode);
-$('quit').onclick=()=>{if(G&&!G.over&&G.state!=='shown')gameOver();};
+$('quit').onclick=()=>{if(G&&!G.over&&G.state!=='shown'){gameOver();G.quit=true;}};
 $('sndb').onclick=()=>{snd=!snd;$('sndb').textContent=snd?'🔊':'🔇';if(snd)audio();};
-function showEnd(){const g=G;$('etitle').textContent=g.score>=500?'🎉 好厲害！得到 '+g.score+' 分':'🥚 得到 '+g.score+' 分！';
- const n=Object.values(g.cleared).reduce((a,b)=>a+b,0);$('esub').textContent='孵化了 '+n+' 顆蛋'+(g.babies?'，跳出 '+g.babies+' 隻龍寶寶':'')+'。'+(MISSION?'這次玩的最高分 '+run.best+' 分會帶回孵龍站，想再玩可以按再玩一次。':'');$('end').classList.add('on');}
-function start(){audio();newGame();$('menu').classList.remove('on');$('end').classList.remove('on');}
-$('go').onclick=start;$('again').onclick=start;
-$('tohome').onclick=()=>{if(MISSION){if(run.games)tellHome({type:'done',best:run.best,babies:run.babies,cleared:Object.assign({},run.cleared),games:run.games});tellHome({type:'exit'});}else{$('end').classList.remove('on');$('menu').classList.add('on');}};
+function sendDone(){if(!MISSION||!run.games||run.sent)return;run.sent=true;tellHome({type:'done',best:run.best,babies:run.babies,cleared:Object.assign({},run.cleared),games:run.games,levels:run.levels,win:run.levels>=LEVELS.length});}
+let nextAct='retry';
+function showEnd(){const g=G,last=g.lv>=LEVELS.length-1,n=Object.values(run.cleared).reduce((a,b)=>a+b,0);
+ if(g.win&&last){$('etitle').textContent='🎉 4 關全部過關！';$('esub').textContent='一共孵化了 '+n+' 顆蛋、跳出 '+run.babies+' 隻龍寶寶，得到 '+run.score+' 分。蛋窩都孵完了，休息一下吧！';nextAct='';}
+ else if(g.win){$('etitle').textContent='🎉 第 '+(g.lv+1)+' 關過關！';$('esub').textContent='孵化了 '+g.hatched+' 顆蛋。想繼續可以玩下一關，也可以先回去。';nextAct='next';}
+ else if(g.quit){$('etitle').textContent='🥚 這次玩到第 '+(g.lv+1)+' 關';$('esub').textContent='過了 '+run.levels+' 關、得到 '+run.score+' 分。'+(MISSION?'撿到的都會帶回孵龍站。':'');nextAct='';}
+ else{$('etitle').textContent='🥚 蛋窩堆滿了';$('esub').textContent='這一關孵化了 '+g.hatched+'/'+LEVELS[g.lv].goal+' 顆。可以免費再試這一關。';nextAct='retry';}
+ const a=$('again');a.style.display=nextAct?'':'none';a.textContent=nextAct==='next'?'下一關 ▶':'再試這一關';
+ if(!nextAct)sendDone();$('end').classList.add('on');}
+function start(){audio();if(nextAct==='next'&&G&&G.win)LV=Math.min(LEVELS.length-1,G.lv+1);else if(!(G&&!G.win&&!G.quit&&nextAct==='retry')){LV=0;run.score=0;run.levels=0;run.sent=false;run.babies=0;run.cleared={};run.games=0;run.best=0;}
+ newGame();$('menu').classList.remove('on');$('end').classList.remove('on');}
+function goFirst(){nextAct='';G=null;start();}
+$('go').onclick=goFirst;$('again').onclick=start;
+$('tohome').onclick=()=>{if(MISSION){sendDone();tellHome({type:'exit'});}else{$('end').classList.remove('on');$('menu').classList.add('on');}};
 if(MISSION)$('tohome').textContent='回孵龍站拿獎勵';
 let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
  if(G)step(dt);render();}
 requestAnimationFrame(frame);
-window.__eggTest={get ctl(){return ctlMode;},setCtl,get K(){return K;},get OX(){return OX;},get OY(){return OY;},WX,CS,get G(){return G;},start,move,rotate,step,run,COLS,ROWS,cells,fits};
+// v24：孵龍站按 ✕ 時先結算這一場（撿到的帶回家），再回家
+addEventListener('message',ev=>{const d=ev.data;if(!MISSION||!d||d.src!=='rexhatch'||d.type!=='quit')return;if(G&&!G.over){gameOver();G.quit=true;}sendDone();tellHome({type:'exit'});});
+window.__eggTest={LEVELS,levelClear,get LV(){return LV;},get ctl(){return ctlMode;},setCtl,get K(){return K;},get OX(){return OX;},get OY(){return OY;},WX,CS,get G(){return G;},start,move,rotate,step,run,COLS,ROWS,cells,fits};
 })();
 
 </script>
@@ -401,6 +418,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

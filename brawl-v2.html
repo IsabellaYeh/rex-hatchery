@@ -824,14 +824,16 @@ fit();requestAnimationFrame(frame);
 {const MQ={};try{for(const m of (location.hash||'').slice(1).split('&')){const [a,b]=m.split('=');if(a)MQ[a]=decodeURIComponent(b||'');}}catch(_){}
  if(MQ.mission==='1'&&G.DR[MQ.p]&&G.DR[MQ.o]&&G.DR[MQ.p].base&&G.DR[MQ.o].base){
   const tell=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexbrawl'},o),'*');}catch(_){}};
-  const P=G.DR[MQ.p],O=G.DR[MQ.o];P.weight*=1.3;cfg.mode='cpu';// 小朋友版：自己的龍比較重、不容易被推出去，電腦用最簡單
-  cfg.p=[MQ.p,MQ.o];cfg.diff=0;
+  const P=G.DR[MQ.p],O=G.DR[MQ.o];const MD=Math.max(0,Math.min(2,+MQ.diff||0));P.weight*=[1.3,1.15,1][MD];cfg.mode='cpu';// 小朋友版：自己的龍比較重、不容易被推出去，電腦用最簡單
+  cfg.p=[MQ.p,MQ.o];cfg.diff=MD; // v24：孩子在孵龍站選的難度
   const box=menu.querySelector('.box');box.innerHTML='<h1><small>Rex &amp; Lambo 深海孵龍站</small><b>巨龍競技場</b><span>練習賽</span></h1><p class="msub" id="mdesc"></p><div class="row"><button class="go" id="go">開打！</button><button class="opt" id="mhome">回孵龍站</button></div><p class="note">左半邊畫面任何地方按住拖動：左右移動，往上拖是跳。右邊：攻擊、特技、大招、跳。電腦：方向鍵移動、F 攻擊、G 特技、R 大招。</p><p class="note" style="opacity:.6">v1</p>';
   $('mdesc').textContent='Rex 騎著'+P.name+'，跟'+O.name+'來一場練習賽！把對方推出畫面 3 次就贏，大家都是好朋友，誰都不會受傷。';
   $('go').onclick=start;$('again').hidden=true;$('tomenu').textContent='回孵龍站';$('quit').textContent='回孵龍站';
-  $('tomenu').onclick=$('quit').onclick=$('mhome').onclick=()=>tell({type:'exit'});
+  // v24：中途離開先結算（算這場沒比完，一樣有獎品），再回孵龍站
+  const mQuit=()=>{if(S&&!S._msent&&S.f){S._msent=1;tell({type:'done',win:false,ko:S.f[0].stats.ko});}tell({type:'exit'});};
+  $('tomenu').onclick=$('quit').onclick=$('mhome').onclick=mQuit;addEventListener('message',ev=>{const d=ev.data;if(d&&d.src==='rexhatch'&&d.type==='quit')mQuit();});
   MISSION_END=()=>{const win=S.winner===0;$('wintitle').textContent=win?'🎉 '+P.name+'贏了練習賽！':'💪 '+O.name+'贏了這場，再練習一下！';$('wintitle').style.color=win?'#ffd23f':'#9ad7ff';
-   $('winstats').textContent='把對手推出畫面 '+S.f[0].stats.ko+' 次。比完兩條龍握握手。';tell({type:'done',win,ko:S.f[0].stats.ko});};
+   $('winstats').textContent='把對手推出畫面 '+S.f[0].stats.ko+' 次。比完兩條龍握握手。';if(!S._msent){S._msent=1;tell({type:'done',win,ko:S.f[0].stats.ko});}};
   window.__brawlMission={P:MQ.p,O:MQ.o};}}
 
 /* Kenney 按鈕圖和遊戲中的靜音鍵 */
@@ -927,6 +929,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

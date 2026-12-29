@@ -720,6 +720,9 @@ const MISSION=MQ.mission&&HD[MQ.mission]&&BD[MQ.boss]?MQ.mission:null;
 const missionCfg=()=>{if(!MISSION)return;cfg.hero=MISSION;cfg.boss=MQ.boss;cfg.ally=MQ.ally==='none'||!HD[MQ.ally]||MQ.ally===MISSION?'none':MQ.ally;cfg.diff=Math.max(0,Math.min(2,+MQ.diff||0));cfg.won=Math.max(0,Math.min(4,+MQ.won||0));};
 missionCfg();if(MISSION)document.body.classList.add('mission');
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexboss'},o),'*');}catch(_){}};
+// v24：中途離開先結算（算這關沒打完，一樣有獎品），再回孵龍站；孵龍站按 ✕ 也一樣
+const mQuit=()=>{if(S&&!S._msent){S._msent=1;tellHome({type:'done',hero:cfg.hero,boss:cfg.boss,win:false});}tellHome({type:'exit'});};
+addEventListener('message',ev=>{const d=ev.data;if(MISSION&&d&&d.src==='rexhatch'&&d.type==='quit')mQuit();});
 
 /* ---------- 美術 ---------- */
 const ART=window.BOSS_ART||{},SPR=window.BOSS_SPRITES||{},IMG={};
@@ -986,7 +989,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('unlockall').onclick=()=>{saveWon(3);syncMenu();};
 $('go').onclick=start;$('again').onclick=start;
 $('next').onclick=()=>{const i=G.BKEYS.indexOf(cfg.boss);cfg.boss=G.BKEYS[Math.min(G.BKEYS.length-1,i+1)];syncMenu();start();};
-$('tomenu').onclick=$('quit').onclick=()=>{if(MISSION){tellHome({type:'exit'});return;}paused=false;setOv(pausev,false);setOv(endv,false);state='menu';KM&&KM.show(false);S=null;showTouch();$('pausebtn').hidden=true;KM&&KM.show(false);setOv(menu,true);};
+$('tomenu').onclick=$('quit').onclick=()=>{if(MISSION){mQuit();return;}paused=false;setOv(pausev,false);setOv(endv,false);state='menu';KM&&KM.show(false);S=null;showTouch();$('pausebtn').hidden=true;KM&&KM.show(false);setOv(menu,true);};
 $('resume').onclick=togglePause;$('pausebtn').onclick=togglePause;
 $('snd').onclick=()=>{cfg.sound=!cfg.sound;if(cfg.sound)audioOn();syncMenu();};
 function start(){audioOn();if(AC&&AC.state==='suspended')AC.resume();
@@ -1004,7 +1007,7 @@ function showEnd(){ended=true;state='end';$('pausebtn').hidden=true;KM&&KM.show(
  $('board').innerHTML=S.heroes.map(h=>`<div class="${h.i===ME?'me':''}"><b style="color:${h.d.col}">${h.i===S.rexI?'Rex 騎的':'隊友'}・${h.d.name}</b><span>造成傷害 ${Math.round(h.stats.dmg)}</span><span>打弱點 ${Math.round(h.stats.weak)}・大招 ${h.stats.sup} 次・合力一擊 ${h.stats.combo} 次</span><span>被打中 ${h.stats.hurt} 次・救隊友 ${h.stats.rescue} 次</span></div>`).join('')+`<div><b>Lambo</b><span>撿到 ${S.lambo.got} 個珍珠／元素珠</span></div>`;
  $('next').hidden=!(S.win&&G.BKEYS.indexOf(cfg.boss)<G.BKEYS.length-1);
  $('rexpic').src=ART[S.win?'rex_win':'rex_scared']||'';$('lambopic').src=ART[S.win?'lambo_win':'lambo_scared']||'';setOv(endv,true);
- if(MISSION){$('next').hidden=true;tellHome({type:'done',hero:cfg.hero,boss:cfg.boss,win:!!S.win});}}
+ if(MISSION){$('next').hidden=true;if(!S._msent){S._msent=1;tellHome({type:'done',hero:cfg.hero,boss:cfg.boss,win:!!S.win});}}}
 /* 選單卡片的小圖 */
 function drawPreviews(){for(const c of document.querySelectorAll('canvas[data-prev]')){const k=c.dataset.prev,d=HD[k]||BD[k],sp=SPR[d.sprite];if(!sp||!ok(d.sprite))continue;
  const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,320,180);const kp=Math.min(300/sp.w,160/sp.h);
@@ -1106,6 +1109,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

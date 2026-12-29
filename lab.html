@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Rex & Lambo 等蛋小實驗室</title>
+<title>Rex & Lambo 小實驗室</title>
 <style>
 :root{color-scheme:dark;--gold:#ffd23f;--line:rgba(255,255,255,.22);--hud:calc(56px + env(safe-area-inset-top));--bot:calc(84px + env(safe-area-inset-bottom))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -40,11 +40,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulat
 </head>
 <body>
 <div id="stage"><canvas id="cv" aria-label="小實驗室的關卡畫面"></canvas></div><div id="err"></div>
-<div id="hud"><button class="chip" id="back" aria-label="選關卡">☰ 關卡</button><span class="chip" id="ttl">🧪 等蛋小實驗室</span><span id="sp"></span><button class="chip" id="sndb" aria-label="聲音">🔊</button><button class="chip" id="home" aria-label="回孵龍站">🏠 回去</button></div>
+<div id="hud"><button class="chip" id="back" aria-label="選關卡">☰ 關卡</button><span class="chip" id="ttl">🧪 小實驗室</span><span id="sp"></span><button class="chip" id="sndb" aria-label="聲音">🔊</button><button class="chip" id="home" aria-label="回孵龍站">🏠 回去</button></div>
 <div id="bar"><span id="info"></span></div>
 <div id="toast"></div>
-<div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo 深海孵龍站</small>🧪 等蛋小實驗室</h1>
- <p>等蛋孵出來的時候，來玩幾關小實驗！每過一關都有珍珠，沒有時間限制，玩不過可以一直重來。</p>
+<div class="ov on" id="menu"><div class="box"><h1><small>Rex &amp; Lambo 深海孵龍站</small>🧪 小實驗室</h1>
+ <p>想動動腦的時候，來玩幾關小實驗！沒有時間限制，玩不過可以一直重來；不想玩了隨時可以回去。</p>
  <div class="games" id="games"></div><button class="opt" id="mhome">回孵龍站</button></div></div>
 <div class="ov" id="clear"><div class="box"><h1 id="ctitle">🎉 過關了！</h1><div class="fact" id="cfact"></div><p id="crw"></p><button class="go" id="next">下一關</button><button class="opt" id="tomenu">選別的關卡</button></div></div>
 <script>
@@ -461,7 +461,7 @@ function toV(e){const r=stage.getBoundingClientRect();return [((e.clientX-(r.lef
 function gameOpen(k){const g=A.GAMES.find(q=>q.k===k);if(!g.need||ALL)return '';const [pk,pn]=g.need;let c=0;for(let j=0;j<pn;j++)if(done.has(pk+j))c++;if(c>=pn)return '';const pg=A.GAMES.find(q=>q.k===pk);return '先過「'+pg.n+'」'+pn+' 關（還差 '+(pn-c)+' 關）';}
 function drawMenu(){$('games').innerHTML=A.GAMES.map(g=>{const w=gameOpen(g.k);return `<div class="g${w?' lock':''}"><b>${g.i} ${g.n}</b><small>${w?'🔒 '+w:'過了 '+[...Array(g.N).keys()].filter(i=>done.has(g.k+i)).length+'/'+g.N+' 關'}</small><div class="lv">${[...Array(g.N).keys()].map(i=>{const d=done.has(g.k+i),o=open(g.k,i);return `<button class="${d?'done':o?'':'lock'}" data-g="${g.k}" data-i="${i}" aria-label="${g.n}第${i+1}關">${d?'✅':o?i+1:'🔒'}</button>`;}).join('')}</div></div>`;}).join('');}
 $('games').addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-g]');if(!b)return;audio();const k=b.dataset.g,i=+b.dataset.i;if(!open(k,i)){SFX.no();toast(gameOpen(k)||'先過前一關');return;}start(k,i);});
-function showMenu(){G=null;gk=null;drawMenu();$('menu').classList.add('on');$('clear').classList.remove('on');$('bar').innerHTML='<span id="info"></span>';$('ttl').textContent='🧪 等蛋小實驗室';}
+function showMenu(){G=null;gk=null;drawMenu();$('menu').classList.add('on');$('clear').classList.remove('on');$('bar').innerHTML='<span id="info"></span>';$('ttl').textContent='🧪 小實驗室';}
 const LV=k=>({sand:A.L.SAND,mir:A.L.MIRROR,buo:A.L.BUOY,match:A.L.MATCH,sling:A.L.SLING,pour:A.L.POUR})[k];
 function start(k,i){gk=k;gi=i;fx=[];const g=A.GAMES.find(q=>q.k===k);$('menu').classList.remove('on');$('clear').classList.remove('on');$('ttl').textContent=g.i+' '+g.n+' '+(i+1)+'：'+LV(k)[i].n;
  if(k==='sand')G=A.sandNew(i);else if(k==='mir'){G=A.mirNew(i);A.mirTrace(G);}else if(k==='buo')G=A.buoNew(i);else if(k==='match')G=A.mNew(i);else if(k==='sling')G=A.sNew(i);else G=A.pNew(i);
@@ -668,6 +668,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

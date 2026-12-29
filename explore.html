@@ -324,6 +324,8 @@ let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05
  if(!G){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03122e';cx.fillRect(0,0,W,H);return;}
  G.t+=dt;if(G.pop){popT+=dt;drawPop();}else if(G.state==='play')step(dt);render();}
 requestAnimationFrame(frame);
+// v24：孵龍站按 ✕ 時先結算這一場（撿到的帶回家），再回家
+addEventListener('message',ev=>{const d=ev.data;if(!MISSION||!d||d.src!=='rexhatch'||d.type!=='quit')return;if(G&&G.state==='play')finish();tellHome({type:'exit'});});
 window.__seaTest={get G(){return G;},start,finish,step,render,known};
 })();
 
@@ -414,6 +416,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

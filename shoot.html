@@ -310,13 +310,16 @@ $('supb').addEventListener('pointerdown',e=>{e.stopPropagation&&e.stopPropagatio
 $('sndb').onclick=()=>{snd=!snd;$('sndb').textContent=snd?'🔊':'🔇';if(snd)audio();};
 function showEnd(){$('etitle').textContent=G.win?'🎉 暗晶大海膽變回來了！':'💪 休息一下，再試一次！';
  $('esub').textContent='救回 '+G.freed+' 條小魚，撿到 '+G.pearls+' 顆珍珠。';$('end').classList.add('on');
- if(MISSION)tellHome({type:'done',win:G.win,freed:G.freed,pearls:G.pearls});}
-function start(){audio();G=newGame();if(!bgC)bgC=makeBg();$('menu').classList.remove('on');$('end').classList.remove('on');}
+ if(MISSION&&!sent){sent=true;tellHome({type:'done',win:G.win,freed:G.freed,pearls:G.pearls});}}
+let sent=false;
+function start(){audio();sent=false;G=newGame();if(!bgC)bgC=makeBg();$('menu').classList.remove('on');$('end').classList.remove('on');}
 $('go').onclick=start;$('again').onclick=start;
 $('tohome').onclick=()=>{if(MISSION)tellHome({type:'exit'});else{$('end').classList.remove('on');$('menu').classList.add('on');}};
 $('mdesc').textContent='Rex 騎著'+(NAMES[RIDE]||'龍')+'出發！把被暗晶迷住的小魚變回來。';if(MISSION)$('tohome').textContent='回孵龍站';
 let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}if(G)step(dt);render();}
 requestAnimationFrame(frame);
+// v24：孵龍站按 ✕ 時先結算這一場（撿到的帶回家），再回家
+addEventListener('message',ev=>{const d=ev.data;if(!MISSION||!d||d.src!=='rexhatch'||d.type!=='quit')return;if(G&&!sent){sent=true;tellHome({type:'done',win:false,freed:G.freed,pearls:G.pearls});}tellHome({type:'exit'});});
 window.__shootTest={get G(){return G;},start,superMove,step};
 })();
 
@@ -407,6 +410,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);

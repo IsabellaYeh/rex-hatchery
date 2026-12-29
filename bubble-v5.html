@@ -210,6 +210,7 @@ const KKx=window.KK||null;
 const TS=16,COLS=32,ROWS=26,VW=COLS*TS,VH=ROWS*TS,GRAV=1300,JUMP=500,RUN=140,COYOTE=.14,JBUF=.18,LEDGE=10;
 const MQ=(()=>{const o={};try{for(const m of (location.hash||'').slice(1).split('&')){const [a,b]=m.split('=');if(a)o[a]=decodeURIComponent(b||'');}}catch(_){}return o;})();
 const MISSION=MQ.mission==='1';
+const DIFF=Math.max(0,Math.min(2,+MQ.diff||0)),ESP=[.8,1,1.25][DIFF],HP0=[4,3,2][DIFF]; // v24：孩子在孵龍站選的難度
 const RIDE=ART['s05_'+MQ.ride]?MQ.ride:'little_ancient';
 const tellHome=o=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage(Object.assign({src:'rexbubble'},o),'*');}catch(_){}};
 // 地圖（32×26 格，一格 16 點；像經典單畫面泡泡遊戲的比例：角色約兩格高、薄薄的台子一層層疊上去、兩邊是牆）：# 岩壁（實心）、= 珊瑚台（可以從下面跳上去）、P 小龍起點、c 小螃蟹、f 河豚、o 小章魚
@@ -338,10 +339,10 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const tile=(c,r)=>{if(c<0||c>=COLS||r<0||r>=ROWS)return '#';return G.map[r][c];};
 const solid=(x,y)=>tile(Math.floor(x/TS),Math.floor(y/TS))==='#';
 const plat=(x,y)=>tile(Math.floor(x/TS),Math.floor(y/TS))==='=';
-function loadLevel(i){const map=LEVELS[i].map(s=>s.split(''));const L={map,en:[],bub:[],items:[],fx:[],texts:[],t:0,state:'play',clearT:0,p:null,hp:3};
+function loadLevel(i){const map=LEVELS[i].map(s=>s.split(''));const L={map,en:[],bub:[],items:[],fx:[],texts:[],t:0,state:'play',clearT:0,p:null,hp:HP0};
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const ch=map[r][c],x=c*TS+TS/2,y=r*TS+TS/2;
   if(ch==='P'){const py=(r+1)*TS-17;L.p={x,y:py,vx:0,vy:0,w:28,h:34,face:1,ground:false,inv:1.5,cd:0,sx:x,sy:py};map[r][c]='.';}
-  else if('cfo'.includes(ch)){L.en.push({k:ch,x,y:ch==='f'?y:(r+1)*TS-12,vx:(Math.random()<.5?-1:1)*(ch==='f'?40:45),vy:ch==='f'?(Math.random()<.5?-35:35):0,w:26,h:24,ground:false,hopT:rnd(1.5,3.5),ph:Math.random()*6});map[r][c]='.';}}
+  else if('cfo'.includes(ch)){L.en.push({k:ch,x,y:ch==='f'?y:(r+1)*TS-12,vx:(Math.random()<.5?-1:1)*(ch==='f'?40:45)*ESP,vy:ch==='f'?(Math.random()<.5?-35:35):0,w:26,h:24,ground:false,hopT:rnd(1.5,3.5),ph:Math.random()*6});map[r][c]='.';}}
  // 起點貼著牆的話往裡面推一點，免得卡進牆裡
  for(const o of [L.p,...L.en]){if(!o)continue;let n=0;while(solid0(map,o.x-o.w/2,o.y)&&n++<TS)o.x++;n=0;while(solid0(map,o.x+o.w/2,o.y)&&n++<TS)o.x--;if(o===L.p)o.sx=o.x;}
  return L;}
@@ -429,7 +430,7 @@ function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#03183a';cx.fil
  drawPlayer(L.p,L.t);
  for(const f of L.fx){cx.globalAlpha=1-f.t/f.life;cx.fillStyle=f.c;cx.beginPath();cx.arc(f.x,f.y,3,0,6.28);cx.fill();}cx.globalAlpha=1;
  cx.font='bold 11px system-ui';cx.textAlign='center';for(const s of L.texts){cx.globalAlpha=1-s.t/1.2;cx.fillStyle='#ffe58a';cx.strokeStyle='rgba(0,0,0,.6)';cx.lineWidth=3;cx.strokeText(s.s,s.x,s.y);cx.fillText(s.s,s.x,s.y);}cx.globalAlpha=1;
- $('hp').textContent='❤️'.repeat(Math.max(0,L.hp))+'🤍'.repeat(Math.max(0,3-L.hp));$('lvl').textContent='第 '+(lv+1)+'/'+LEVELS.length+' 關';$('pl').textContent=runPearls;}
+ $('hp').textContent='❤️'.repeat(Math.max(0,L.hp))+'🤍'.repeat(Math.max(0,HP0-L.hp));$('lvl').textContent='第 '+(lv+1)+'/'+LEVELS.length+' 關';$('pl').textContent=runPearls;}
 // ---------- 操作：鍵盤和觸控按鈕（按住） ----------
 const keys={},btn={left:false,right:false,jump:false,blow:false};let tapJump=false,tapBlow=false;
 addEventListener('keydown',e=>{keys[e.code]=true;if(/^Arrow|^Space$/.test(e.code)&&e.preventDefault)e.preventDefault();});addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -462,14 +463,17 @@ $('retry').onclick=()=>{$('lose').classList.remove('on');G=loadLevel(lv);};
 $('giveup').onclick=()=>{$('lose').classList.remove('on');showEnd(false);};
 function showEnd(win){$('etitle').textContent=win?'🎉 4 關全部過關！':'過了 '+cleared+' 關，下次繼續加油！';
  $('esub').textContent='撿到 '+runPearls+' 顆珍珠'+(Object.keys(runEl).length?'，還有 '+Object.keys(runEl).map(k=>EI[k]+'×'+runEl[k]).join(' '):'')+'。';$('end').classList.add('on');
- if(MISSION)tellHome({type:'done',win:!!win,cleared,pearls:runPearls,el:Object.assign({},runEl)});}
-function start(){audio();lv=0;runPearls=0;runEl={};cleared=0;G=loadLevel(0);$('menu').classList.remove('on');$('end').classList.remove('on');$('lose').classList.remove('on');}
+ if(MISSION&&!sent){sent=true;tellHome({type:'done',win:!!win,cleared,pearls:runPearls,el:Object.assign({},runEl)});}}
+let sent=false;
+function start(){audio();sent=false;lv=0;runPearls=0;runEl={};cleared=0;G=loadLevel(0);$('menu').classList.remove('on');$('end').classList.remove('on');$('lose').classList.remove('on');}
 $('go').onclick=start;$('again').onclick=start;
 $('tohome').onclick=()=>{if(MISSION)tellHome({type:'exit'});else{$('end').classList.remove('on');$('menu').classList.add('on');}};
 $('mdesc').textContent='Rex 和'+(NAMES[RIDE]||'小龍')+'出發！';if(MISSION)$('tohome').textContent='回孵龍站';
 let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.033,last?(ts-last)/1000:0);last=ts;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
  if(G&&!$('lose').classList.contains('on')&&!$('end').classList.contains('on'))step(dt);render();}
 requestAnimationFrame(frame);
+// v24：孵龍站按 ✕ 時先結算這一場（撿到的帶回家），再回家
+addEventListener('message',ev=>{const d=ev.data;if(!MISSION||!d||d.src!=='rexhatch'||d.type!=='quit')return;if(G&&!sent){sent=true;tellHome({type:'done',win:false,cleared,pearls:runPearls,el:Object.assign({},runEl)});}tellHome({type:'exit'});});
 window.__bubTest={tch,setCtl,get ctl(){return ctlMode;},get K(){return K;},get OX(){return OX;},get OY(){return OY;},TS,COLS,ROWS,VW,VH,tap:()=>{tapJump=true;},get G(){return G;},get lv(){return lv;},start,btn,keys,step,LEVELS};
 })();
 
@@ -560,6 +564,7 @@ function canvasReader(c){const cv=D.querySelector(c.cv);const P=W.CanvasRenderin
  const seen=new Map();const of=P.fillText;
  P.fillText=function(s){try{if(this.canvas===cv&&typeof s==='string'&&(s.match(CJK)||[]).length>=2){const now=performance.now(),o=seen.get(s);if(!o||now-o>600){seen.delete(s);}seen.set(s,now);if(seen.size>300){for(const [k,v] of seen)if(now-v>3000)seen.delete(k);}}}catch(_){}return of.apply(this,arguments);};
  const fresh=()=>{let mx=0;for(const v of seen.values())if(v>mx)mx=v;const out=[];if(performance.now()-mx>1500)return out;for(const [k,v] of seen)if(v>=mx-250)out.push(k);return out;};
+ R.canvasText=()=>fresh();if(c.btn===false)return;
  const b=mkBtn(()=>fresh().join('。'),()=>cv,c.label||'唸畫面上的字');b.classList.add('rsayc');if(c.cls)b.classList.add(...c.cls.split(' '));b.textContent=c.text||'🔊';
  const put=()=>{const at=D.querySelector(c.at);if(!at||b.isConnected)return;if(c.pos==='after')at.after(b);else if(c.pos==='in')at.appendChild(b);else at.before(b);};put();
  setInterval(()=>{put();const f=fresh().length>0;if(b.hidden===f)b.hidden=!f;},500);
