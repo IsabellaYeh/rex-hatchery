@@ -23,7 +23,7 @@ try{
  const f=p.frameLocator('#racef');
  await f.locator('#character').waitFor();
  await p.waitForTimeout(350);
- await p.screenshot({path:'/tmp/rex-v38-story-initial.png'});
+ await p.screenshot({path:'/tmp/rex-v39-story-initial.png'});
  const old=await p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('rexlambo_hatchery_save_v1')).s));
  const paper=f.locator('#paper');
  const cdp=await p.context().newCDPSession(p);
@@ -37,28 +37,28 @@ try{
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[path[0]]});
  for(const q of path.slice(1))await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[q]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- assert.match(await f.locator('#status').innerText(),/有收到魔力/);await f.locator('#reset').click();
+ assert.doesNotMatch(await f.locator('#status').innerText(),/差一點/);await f.locator('#reset').click();
  for(const [i,r] of rounds.entries()){
   assert.equal(await f.locator('#character').innerText(),r.element);
   assert.equal(await f.locator('#weakness').innerText(),'弱點：'+r.element);
-  for(const stroke of chars[r.element].strokes)await draw(stroke);
+  for(const stroke of chars[r.element].strokes)await draw(stroke);await f.locator('#roughConfirm').click();
   await f.locator('#next').waitFor({state:'visible',timeout:3000});await f.locator('#next').click();
   for(let hit=0;hit<2+(i===2?1:0);hit++){
    assert.equal(await f.locator('#character').innerText(),r.action);
    if(hit===0){await f.locator('#battle').scrollIntoViewIfNeeded();
     if(i===0)await f.locator('#battle').evaluate(canvas=>{const stream=canvas.captureStream(24);const parts=[];const recorder=new MediaRecorder(stream,{mimeType:'video/webm'});window.__battleClip=new Promise(resolve=>{recorder.ondataavailable=e=>parts.push(e.data);recorder.onstop=async()=>resolve(Array.from(new Uint8Array(await new Blob(parts,{type:'video/webm'}).arrayBuffer())));});window.__stopBattleClip=()=>{recorder.stop();stream.getTracks().forEach(t=>t.stop());};recorder.start();});
    }
-   for(const stroke of chars[r.action].strokes)await draw(stroke);
-   if(hit===0){await p.waitForTimeout(540);await f.locator('#battle').scrollIntoViewIfNeeded();await p.screenshot({path:'/tmp/rex-v38-story-'+r.id+'.png'});}
+   for(const stroke of chars[r.action].strokes)await draw(stroke);await f.locator('#roughConfirm').click();
+   if(hit===0){await p.waitForTimeout(540);await f.locator('#battle').scrollIntoViewIfNeeded();await p.screenshot({path:'/tmp/rex-v39-story-'+r.id+'.png'});}
 
    await f.locator('#next').waitFor({state:'visible',timeout:5000});assert.match(await f.locator('#battleFeedback').innerText(),/弱點命中！ −2 HP/);
-   if(i===0&&hit===0){await p.screenshot({path:'/tmp/rex-v38-story-impact.png'});const bytes=await f.locator('#battle').evaluate(async()=>{window.__stopBattleClip();return await window.__battleClip;});require('node:fs').writeFileSync('/tmp/rex-v38-story-battle.webm',Buffer.from(bytes));}
+   if(i===0&&hit===0){await p.screenshot({path:'/tmp/rex-v39-story-impact.png'});const bytes=await f.locator('#battle').evaluate(async()=>{window.__stopBattleClip();return await window.__battleClip;});require('node:fs').writeFileSync('/tmp/rex-v39-story-battle.webm',Buffer.from(bytes));}
    await f.locator('#next').click();
   }
  }
  await f.locator('#finish').waitFor({state:'visible'});
  assert.match(await f.locator('#finalReward').innerText(),/12/);
- await p.screenshot({path:'/tmp/rex-v38-story-finished.png'});
+ await p.screenshot({path:'/tmp/rex-v39-story-finished.png'});
  await f.locator('#home').click();
  await p.locator('#raceov').waitFor({state:'hidden'});
  const next=await p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('rexlambo_hatchery_save_v1')).s));
@@ -67,7 +67,7 @@ try{
  assert.equal(old.dragons.length,1);assert.deepEqual(next.dragons.map(d=>[d.id,d.k,d.stage]),old.dragons.map(d=>[d.id,d.k,d.stage]));
  await p.locator('#racb').click();await p.getByRole('button',{name:'開始漢字召喚'}).click();
  await f.locator('#backpackOpen').click();assert.equal(await f.locator('#scrolls button:enabled').count(),20);await f.locator('#backpackOpen').click();
- for(const ch of ['水','打','打']){for(const stroke of chars[ch].strokes)await draw(stroke);await f.locator('#next').waitFor({state:'visible',timeout:5000});await f.locator('#next').click();}
+ for(const ch of ['水','打','打']){for(const stroke of chars[ch].strokes)await draw(stroke);await f.locator('#roughConfirm').click();await f.locator('#next').waitFor({state:'visible',timeout:5000});await f.locator('#next').click();}
  await f.locator('#exit').click();await p.locator('#raceov').waitFor({state:'hidden'});
  const again=await p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('rexlambo_hatchery_save_v1')).s));
  assert.equal(again.pearls,next.pearls);

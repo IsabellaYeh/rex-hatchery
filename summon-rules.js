@@ -70,6 +70,25 @@ function roughScore(expected,input){
  return Math.min(score(bb,raw),score([...bb].reverse(),[...raw].reverse()));
 }
 function roughMatch(strokes,input,used=[]){if(!Array.isArray(strokes))return -1;let index=-1,best=Infinity;for(let i=0;i<strokes.length;i++){if(used.includes(i))continue;const score=roughScore(strokes[i],input);if(score<best){best=score;index=i;}}return index;}
+// Adventure mode uses whole-glyph coverage, not individual stroke matching.
+function roughGlyph(strokes,ink){
+ const valid=p=>Array.isArray(p)&&p.length>1&&p.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite));
+ if(!Array.isArray(strokes)||!Array.isArray(ink))return {ok:false,coverage:0};
+ const ref=strokes.filter(valid),drawn=ink.filter(valid),total=ref.reduce((n,p)=>n+length(p),0),drawLen=drawn.reduce((n,p)=>n+length(p),0);
+ if(!total||drawLen<Math.min(12,total*.28))return {ok:false,coverage:0};
+ const points=paths=>paths.flatMap(p=>sample(p,Math.max(3,Math.min(160,Math.ceil(length(p)/4)))));
+ const target=points(ref),actual=points(drawn);
+ if(!target.length||!actual.length)return {ok:false,coverage:0};
+ const bounds=p=>[Math.min(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[0])),Math.max(...p.map(q=>q[1]))];
+ const a=bounds(actual),b=bounds(target),spread=Math.hypot(a[2]-a[0],a[3]-a[1]);
+ if(spread<8)return {ok:false,coverage:0};
+ const near=(p,list,r)=>list.some(q=>(p[0]-q[0])**2+(p[1]-q[1])**2<=r*r);
+ const assess=draw=>{const coverage=target.filter(p=>near(p,draw,18)).length/target.length,fit=draw.filter(p=>near(p,target,22)).length/draw.length;return {coverage,fit,ok:coverage>=.40&&fit>=.40};};
+ const plain=assess(actual),dx=(b[0]+b[2]-a[0]-a[2])/2,dy=(b[1]+b[3]-a[1]-a[3])/2;
+ // Center correction capped; partial and joined strokes may extend beyond the guide.
+ const shifted=assess(actual.map(([x,y])=>[x+Math.max(-15,Math.min(15,dx)),y+Math.max(-15,Math.min(15,dy))]));
+ return (shifted.ok&&!plain.ok)||(shifted.ok===plain.ok&&shifted.coverage>plain.coverage)?shifted:plain;
+}
 const path=p=>'M'+p.map(q=>q.join(',')).join(' L');
 const SPELL_MAX=8,baseGlyphs=['水','火','木','打','守'];
 function unlockedFor(done){return [...baseGlyphs,...loot.flatMap((list,i)=>Array.isArray(done)&&done.includes(rounds[i].id)?list:[])];}
@@ -98,6 +117,6 @@ function changeSpells(list,done,req){
  const id=edit?edit.id:Array.from({length:SPELL_MAX},(_,i)=>'s'+(i+1)).find(k=>!spells.some(s=>s.id===k));
  const spell={id,...clean};return {spells:edit?spells.map(s=>s.id===id?spell:s):[...spells,spell],error:'',id};
 }
-const api={chars,rounds,loot,check,roughMatch,roughScore,sample,path,SPELL_MAX,unlockedFor,spellClean,spellsClean,changeSpells};
+const api={chars,rounds,loot,check,roughMatch,roughScore,roughGlyph,sample,path,SPELL_MAX,unlockedFor,spellClean,spellsClean,changeSpells};
 G.SUMMON=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
