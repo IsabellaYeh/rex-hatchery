@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>深海秘境・Rex 第一人稱漢字冒險</title>
+<html lang="zh-Hant-TW" data-handwriting="relaxed"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>深海秘境・Rex 第一人稱漢字冒險</title>
 <style>
 :root{color-scheme:dark;--ink:#e8faff;--muted:#a6ccdc;--line:#386f89;--spell:#68dcff}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"PingFang TC",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% -10%,#174b77,#051d39 70%);min-height:100dvh;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left));}
@@ -50,7 +50,7 @@ html[data-fps-casting=true] #practice .paper{opacity:.07;pointer-events:none}
 #practice .paper>g:first-child{display:none}
 #ghost path{stroke:#c4fcff;opacity:.2;stroke-width:2.2}
 #ink path{stroke:#7cfaff;stroke-width:3.2;filter:drop-shadow(0 0 3px #18eaff)}
-#hint path{stroke:#d3ffff;filter:drop-shadow(0 0 2px #16caff)}#hint circle{fill:#ffe59c;stroke:#0e6981;filter:drop-shadow(0 0 2px #b5f8ff)}
+#hint path{stroke:#c5f9ff;filter:drop-shadow(0 0 1px #16caff)}#hint circle{fill:#ffe59c;stroke:#0e6981;filter:drop-shadow(0 0 2px #b5f8ff)}
 #drawing{stroke:#c8ffff;stroke-width:3.6;filter:drop-shadow(0 0 3px #19d3ff)}
 #practice .status{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 134px);left:8px;right:8px;background:#062538dd;border-radius:10px;padding:7px 10px;min-height:32px;font-size:13px;color:#ecffff}
 #practice .controls{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 85px);left:8px;right:8px;pointer-events:auto;gap:5px}
@@ -75,12 +75,12 @@ html[data-fps-casting=true] #practice .paper{opacity:.07;pointer-events:none}
 <div class="spellrow"><div class="rune" id="rune1"></div><b>＋</b><div class="rune" id="rune2"></div><b>＝</b><div class="rune" id="magic">✦</div></div>
 <p class="muted">水剋炎晶・火剋冰晶・木剋流晶。弱點攻擊 2 HP，一般 1 HP。</p><p class="muted"><span id="collection">卷軸 5／20</span> · 首次完成每道門 +4 珍珠</p>
 <div id="scrolls" class="scrolls" aria-label="已解鎖漢字卷軸"></div>
-<div id="joystick" class="joy" tabindex="0" aria-label="移動搖桿，鍵盤可用方向鍵"><i></i><span>移動</span></div><div id="lookpad" class="lookpad" tabindex="0" aria-label="拖曳旋轉視角，鍵盤 Q E">↔<br>視角</div><div class="fps-legend">在空中描出漢字・魔杖發動</div></section>
+<div id="joystick" class="joy" tabindex="0" aria-label="移動搖桿，鍵盤可用方向鍵"><i></i><span>移動</span></div><div id="lookpad" class="lookpad" tabindex="0" aria-label="拖曳旋轉視角，鍵盤 Q E">↔<br>視角</div><div class="fps-legend">大概畫出字形・順序不限</div></section>
 <section class="card board" id="practice"><div class="word"><strong id="character"></strong><span id="bpm"></span><span id="stepno" class="muted"></span></div>
 <svg class="paper" id="paper" viewBox="0 0 100 100" aria-label="漢字筆順練習區" role="img"><g stroke="#d7bb7c" stroke-width=".4" stroke-dasharray="2 2" opacity=".8"><path d="M50 0V100 M0 50H100 M0 0L100 100 M100 0L0 100"/></g><g id="ghost"></g><g id="ink"></g><g id="hint"></g><path id="drawing" stroke="#243f57" stroke-width="3.3"/></svg>
 <div class="status" id="status" role="status" aria-live="polite"></div>
-<div class="controls"><button id="hintbtn" aria-pressed="true">💡 筆順提示</button><button id="reset">↺ 重寫此字</button><button id="demo">▶ 看示範</button></div>
-<p class="muted">從圓點沿箭頭寫。每筆寫完抬手，確認後才到下一筆。</p>
+<div class="controls"><button id="hintbtn" aria-pressed="true">💡 字形提示</button><button id="reset">↺ 重寫此字</button><button id="demo">▶ 看示範</button></div>
+<p class="muted">照字形大概描寫即可，不限順序與方向。</p>
 <button id="next" class="primary" hidden>下一步 →</button>
 </section>
 <section id="finish" class="card finish" hidden><strong>📜</strong><h2>深海圖書館救回來了！</h2><p>三張召喚卷軸都亮起來了。你已解鎖全部 20 張漢字卷軸，可重玩或選字進行自由戰鬥。</p><p id="finalReward"></p><button class="primary" id="home">回孵龍站</button> <button id="again">🔁 再闖一次</button> <button id="free">自由施法</button> <button id="finishWorkshop" type="button">⚒️ 招式工房</button></section>

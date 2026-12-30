@@ -54,6 +54,22 @@ function check(expected,input){
  const a=sample(expected),b=sample(input),errors=a.map((p,i)=>dist(p,b[i]));
  return errors.reduce((x,y)=>x+y,0)/errors.length<(e<20?6.5:10)&&Math.max(...errors)<20;
 }
+// First-person adventure: match the intended rough stroke shape, independent of
+// pen direction/order. Match each template once; no taps or wildly scribbled paths.
+function roughScore(expected,input){
+ if(!Array.isArray(input)||input.length<2||!input.every(p=>p.length===2&&p.every(Number.isFinite)))return Infinity;
+ const e=length(expected),smooth=input.map((p,i)=>i===0||i===input.length-1?p:[(input[i-1][0]+p[0]*2+input[i+1][0])/4,(input[i-1][1]+p[1]*2+input[i+1][1])/4]),v=length(smooth),ratio=v/e;if(v<3||ratio<.27||ratio>(e<20?3.4:2.35))return Infinity;
+ const a=sample(expected,20),raw=sample(smooth,20),center=p=>p.reduce((n,q)=>[n[0]+q[0]/p.length,n[1]+q[1]/p.length],[0,0]);
+ const ca=center(a),cb=center(raw),offset=dist(ca,cb),limit=e<19?20:26;if(offset>limit)return Infinity;
+ const centered=(p,c,len)=>p.map(q=>[(q[0]-c[0])/len,(q[1]-c[1])/len]);
+ const aa=centered(a,ca,e),bb=centered(raw,cb,v);
+ function score(b,rawB){const shape=aa.map((p,i)=>dist(p,b[i])),abs=a.map((p,i)=>dist(p,rawB[i]));const mean=q=>q.reduce((n,x)=>n+x,0)/q.length;
+ const avg=mean(shape),worst=Math.max(...shape),absolute=mean(abs);
+ if(avg>(e<20?.25:.19)||worst>(e<20?.48:.39)||absolute>(e<19?24:32))return Infinity;
+ return avg*65+absolute*.52+offset*.30+Math.abs(Math.log(ratio))*5;}
+ return Math.min(score(bb,raw),score([...bb].reverse(),[...raw].reverse()));
+}
+function roughMatch(strokes,input,used=[]){if(!Array.isArray(strokes))return -1;let index=-1,best=Infinity;for(let i=0;i<strokes.length;i++){if(used.includes(i))continue;const score=roughScore(strokes[i],input);if(score<best){best=score;index=i;}}return index;}
 const path=p=>'M'+p.map(q=>q.join(',')).join(' L');
 const SPELL_MAX=8,baseGlyphs=['水','火','木','打','守'];
 function unlockedFor(done){return [...baseGlyphs,...loot.flatMap((list,i)=>Array.isArray(done)&&done.includes(rounds[i].id)?list:[])];}
@@ -82,6 +98,6 @@ function changeSpells(list,done,req){
  const id=edit?edit.id:Array.from({length:SPELL_MAX},(_,i)=>'s'+(i+1)).find(k=>!spells.some(s=>s.id===k));
  const spell={id,...clean};return {spells:edit?spells.map(s=>s.id===id?spell:s):[...spells,spell],error:'',id};
 }
-const api={chars,rounds,loot,check,sample,path,SPELL_MAX,unlockedFor,spellClean,spellsClean,changeSpells};
+const api={chars,rounds,loot,check,roughMatch,roughScore,sample,path,SPELL_MAX,unlockedFor,spellClean,spellsClean,changeSpells};
 G.SUMMON=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

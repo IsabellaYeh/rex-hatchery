@@ -1,8 +1,9 @@
 (function(){
 'use strict';
-const {chars,rounds,loot,check,path,unlockedFor,spellsClean,spellClean,changeSpells,SPELL_MAX}=SUMMON,$=x=>document.getElementById(x),NS='http://www.w3.org/2000/svg';
+const {chars,rounds,loot,check,roughMatch,path,unlockedFor,spellsClean,spellClean,changeSpells,SPELL_MAX}=SUMMON,$=x=>document.getElementById(x),NS='http://www.w3.org/2000/svg';
+const relaxed=document.documentElement.dataset.handwriting==="relaxed";
 const framed=parent!==window,target=location.origin==='null'?'*':location.origin;
-let index=0,phase=0,stroke=0,accepted=[],active=null,guide=true,locked=false,demonstrating=false,done=[],earned=0,initialized=!framed,waiting=null,token=0,free=false,selected='水';
+let index=0,phase=0,stroke=0,accepted=[],matched=[],active=null,guide=true,locked=false,demonstrating=false,done=[],earned=0,initialized=!framed,waiting=null,token=0,free=false,selected='水';
 let spells=[],equipped=null,comboStep=0,draft=[],editing=null,spellReq=0,spellPending=null,previewBusy=false,workshopOpened=false;
 const post=msg=>{if(framed)parent.postMessage({src:'rexsummon',...msg},target);};
 const rpg=SUMMON_RPG.make($('battle'),state=>{$('hearts').textContent='♥ '.repeat(state.hp)+'♡ '.repeat(3-state.hp);$('mobcount').textContent='暗晶 '+state.left;$('weakness').textContent='弱點：'+state.weak;$('battleFeedback').textContent=state.result||'書寫元素召喚夥伴';});
@@ -27,22 +28,23 @@ function present(){
  $('character').textContent=ch;$('bpm').textContent=c.zh;
  $('rune1').textContent=spell?spell.glyphs[0]:free?selected:r.element;$('rune2').textContent=spell?spell.glyphs.slice(1).join(''):free?'字':r.action;$('rune2').classList.toggle('multi',!!spell&&spell.glyphs.length===3);$('rune1').classList.toggle('on',phase>0||free);$('rune2').classList.remove('on');$('magic').textContent=spell?'✦':free?'✦':r.icon;equippedText();
  $('steps').querySelectorAll('li').forEach((n,i)=>{n.classList.toggle('current',!free&&i===index);n.classList.toggle('done',done.includes(rounds[i].id));});
- scrolls();stroke=0;accepted=[];active=null;locked=false;demonstrating=false;token++;$('next').hidden=true;$('reset').disabled=false;$('demo').disabled=false;rpg.setWriting(true);render();
+ scrolls();stroke=0;accepted=[];matched=[];active=null;locked=false;demonstrating=false;token++;$('next').hidden=true;$('reset').disabled=false;$('demo').disabled=false;rpg.setWriting(true);render();
  setStatus(spell?'【'+spell.name+' / '+spell.en+'】第 '+(comboStep+1)+'／'+spell.glyphs.length+' 字：'+ch:free?'寫「'+ch+'」，將字化成技能。':phase?'寫「'+ch+'」，攻擊最近的暗晶。':'先寫「'+ch+'」，召喚元素力量！');
 }
 function render(){
  const c=chars[current()],g=$('ghost'),ink=$('ink'),h=$('hint');
  g.replaceChildren();ink.replaceChildren();h.replaceChildren();$('drawing').setAttribute('d','');
- c.strokes.forEach((p,i)=>el('path',{d:path(p),stroke:'#c1b69c','stroke-width':3.3,opacity:i<stroke?'.1':'.6'},g));
+ c.strokes.forEach((p,i)=>el('path',{d:path(p),stroke:'#c1b69c','stroke-width':3.3,opacity:(relaxed?matched.includes(i):i<stroke)?'.1':'.6'},g));
  accepted.forEach(p=>el('path',{d:path(p),stroke:'#153d51','stroke-width':3.4},ink));
  if(guide&&!locked&&stroke<c.strokes.length){
-  const p=c.strokes[stroke],a=p[0],b=p.at(-1);el('path',{d:path(p),stroke:'#16819d','stroke-width':4,opacity:.6},h);
+  if(relaxed){for(let i=0;i<c.strokes.length;i++)if(!matched.includes(i))el('path',{d:path(c.strokes[i]),stroke:'#16819d','stroke-width':3,opacity:.3},h);}
+  else{const p=c.strokes[stroke],a=p[0],b=p.at(-1);el('path',{d:path(p),stroke:'#16819d','stroke-width':4,opacity:.6},h);
   el('circle',{cx:a[0],cy:a[1],r:3.1,fill:'#f1ad29',stroke:'#433415','stroke-width':.6},h);
   const q=p[p.length-2],ang=Math.atan2(b[1]-q[1],b[0]-q[0]);const back=[b[0]-5*Math.cos(ang),b[1]-5*Math.sin(ang)];
   const left=[back[0]+3*Math.sin(ang),back[1]-3*Math.cos(ang)],right=[back[0]-3*Math.sin(ang),back[1]+3*Math.cos(ang)];
-  el('path',{d:path([left,b,right]),stroke:'#16819d','stroke-width':2.1},h);
+  el('path',{d:path([left,b,right]),stroke:'#16819d','stroke-width':2.1},h);}
  }
- $('stepno').textContent=stroke===c.strokes.length?'完成！':'第 '+(stroke+1)+'／'+c.strokes.length+' 筆';
+ $('stepno').textContent=stroke===c.strokes.length?'完成！':relaxed?'已畫 '+stroke+'／'+c.strokes.length+' 筆':'第 '+(stroke+1)+'／'+c.strokes.length+' 筆';
 }
 function point(e){const r=$('paper').getBoundingClientRect();return [(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100];}
 $('paper').addEventListener('pointerdown',e=>{if(locked||demonstrating||active||!initialized||e.button!==0)return;e.preventDefault();active={id:e.pointerId,pts:[point(e)]};$('paper').setPointerCapture(e.pointerId);});
@@ -51,9 +53,10 @@ function cancel(){active=null;$('drawing').setAttribute('d','');}
 $('paper').addEventListener('pointercancel',cancel);$('paper').addEventListener('lostpointercapture',()=>{if(active)cancel();});
 $('paper').addEventListener('pointerup',e=>{
  if(!active||active.id!==e.pointerId)return;const pts=active.pts.concat([point(e)]);cancel();const ch=current(),c=chars[ch],r=rounds[index];
- if(!check(c.strokes[stroke],pts)){setStatus('差一點！從圓點出發，順著筆畫再試。');return;}
- accepted.push(c.strokes[stroke]);stroke++;render();
- if(stroke<c.strokes.length){setStatus('答對了！繼續下一筆。');return;}
+ const match=relaxed?roughMatch(c.strokes,pts,matched):check(c.strokes[stroke],pts)?stroke:-1;
+ if(match<0){setStatus(relaxed?'差一點！照發光字形畫一筆就好，順序不限。':'差一點！從圓點出發，順著筆畫再試。');return;}
+ matched.push(match);accepted.push(relaxed?pts:c.strokes[stroke]);stroke++;render();
+ if(stroke<c.strokes.length){setStatus(relaxed?'有收到魔力！還差 '+(c.strokes.length-stroke)+' 筆。':'答對了！繼續下一筆。');return;}
  locked=true;render();$('reset').disabled=true;$('demo').disabled=true;
  if(!phase&&!free){rpg.summon(ch);$('rune1').classList.add('on');setStatus('召喚成功！再寫動作字。');$('next').textContent='寫動作字 →';$('next').hidden=false;return;}
  const spell=custom();
@@ -80,7 +83,7 @@ $('next').addEventListener('click',()=>{
 $('reset').addEventListener('click',()=>{if(!locked)present();});
 $('hintbtn').addEventListener('click',()=>{guide=!guide;$('hintbtn').setAttribute('aria-pressed',String(guide));render();});
 $('demo').addEventListener('click',async()=>{if(locked||demonstrating)return;cancel();demonstrating=true;const t=++token,c=chars[current()],g=$('hint');
- for(let i=stroke;i<c.strokes.length;i++){if(t!==token)return;g.replaceChildren();const p=c.strokes[i];el('path',{d:path(p),stroke:'#218ca3','stroke-width':4},g);el('circle',{cx:p[0][0],cy:p[0][1],r:3,fill:'#f1ad29'},g);setStatus('示範：第 '+(i+1)+' 筆');await new Promise(r=>setTimeout(r,650));}
+ for(let i=relaxed?0:stroke;i<c.strokes.length;i++){if(t!==token)return;if(relaxed&&matched.includes(i))continue;g.replaceChildren();const p=c.strokes[i];el('path',{d:path(p),stroke:'#218ca3','stroke-width':4},g);el('circle',{cx:p[0][0],cy:p[0][1],r:3,fill:'#f1ad29'},g);setStatus('示範：第 '+(i+1)+' 筆');await new Promise(r=>setTimeout(r,650));}
  if(t===token){demonstrating=false;render();setStatus('換你寫！');}
 });
 function exit(){if(framed)post({type:'exit'});else location.href='./';}
