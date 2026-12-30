@@ -5,12 +5,12 @@ const framed=parent!==window,target=location.origin==='null'?'*':location.origin
 let index=0,phase=0,stroke=0,accepted=[],active=null,guide=true,locked=false,demonstrating=false,done=[],earned=0,initialized=!framed,waiting=null,token=0,free=false,selected='水';
 let spells=[],equipped=null,comboStep=0,draft=[],editing=null,spellReq=0,spellPending=null,previewBusy=false,workshopOpened=false;
 const post=msg=>{if(framed)parent.postMessage({src:'rexsummon',...msg},target);};
-const rpg=SUMMON_RPG.make($('battle'),state=>{$('hearts').textContent='♥ '.repeat(state.hp)+'♡ '.repeat(3-state.hp);$('mobcount').textContent='暗晶 '+state.left;});
+const rpg=SUMMON_RPG.make($('battle'),state=>{$('hearts').textContent='♥ '.repeat(state.hp)+'♡ '.repeat(3-state.hp);$('mobcount').textContent='暗晶 '+state.left;$('weakness').textContent='弱點：'+state.weak;$('battleFeedback').textContent=state.result||'書寫元素召喚夥伴';});
 const unlocked=()=>unlockedFor(done);
 const equippedSpell=()=>spells.find(s=>s.id===equipped)||null;
 const custom=()=>((free||phase===1)&&equippedSpell())||null;
 const current=()=>custom()?.glyphs[comboStep]||(free?selected:phase?rounds[index].action:rounds[index].element);
-const preview=SUMMON_RPG.make($('previewbattle'),state=>{$('previewCount').textContent='暗晶 '+state.left;});
+const preview=SUMMON_RPG.make($('previewbattle'),state=>{$('previewCount').textContent='暗晶 '+state.left+'・弱 '+state.weak;});
 preview.setPaused(true);
 function equippedText(){const spell=equippedSpell();$('equippedLabel').textContent=spell?'已裝備：'+spell.name+' / '+spell.en+' ・ '+spell.glyphs.join('＋'):'未裝備自創招式';}
 function workshopStatus(t){$('workshopStatus').textContent=t;}
@@ -101,7 +101,7 @@ function workshopRender(){
  for(let i=0;i<3;i++){const b=document.createElement('button');b.type='button';b.className='socket';b.dataset.full=String(i<draft.length);b.textContent=draft[i]||'＋';b.setAttribute('aria-label',draft[i]?'移除第 '+(i+1)+' 字 '+draft[i]:'第 '+(i+1)+' 字空位');b.disabled=i>=draft.length;const sub=document.createElement('small');sub.textContent='第 '+(i+1)+' 字';b.append(sub);b.addEventListener('click',()=>{draft.splice(i,1);workshopStatus('');workshopRender();});slots.append(b);}
  const palette=$('spellGlyphs'),u=unlocked();palette.replaceChildren();
  for(const ch of Object.keys(chars)){const b=document.createElement('button');b.type='button';b.textContent=ch;const open=u.includes(ch);b.disabled=!open;b.setAttribute('aria-label',open?'加入 '+ch:'未解鎖 '+ch);const sub=document.createElement('small');sub.textContent=open?chars[ch].zh:'🔒';b.append(sub);b.addEventListener('click',()=>{if(draft.length===3){workshopStatus('已放滿 3 張卷軸，請先移除一張。');return;}draft.push(ch);workshopStatus('');workshopRender();});palette.append(b);}
- $('spellEffect').textContent=draft.length?draft.map(ch=>ch+'・'+chars[ch].meaning).join(' ＋ ')+'｜打開最近暗晶'+(draft.includes('守')?' ＋ 暫時護盾':''):'選擇漢字來查看效果。';
+ $('spellEffect').textContent=draft.length?draft.map(ch=>ch+'・'+chars[ch].meaning).join(' ＋ ')+'｜弱點命中 2 HP，普通命中 1 HP'+(draft.includes('守')?' ＋ 暫時護盾':''):'選擇漢字來查看效果。';
  $('spellCount').textContent=spells.length+'／'+SPELL_MAX;
  $('spellSave').textContent=editing?'📜 更新招式':'📜 儲存招式';
  const saved=$('savedSpells');saved.replaceChildren();

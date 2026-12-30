@@ -22,7 +22,7 @@
 - 音效是遊戲裡用程式即時合成的，沒有使用外部音檔。
 - 圖鑑裡深海生物的科學小知識還是草稿，請大人先確認。
 
-## 新任務：漢字召喚師（v35 RPG＋招式工房試玩）
+## 新任務：漢字召喚師（v36 RPG 龍之戰鬥＋招式工房試玩）
 - 任務選單第一張卡；水流之門、暖光熔窟、珊瑚守護陣共三道門。依筆順完成元素字，再寫動詞。
 - 20 個繁體字，前三道門以水、火、木、打、守進行召喚及攻防，解鎖其他 15 字後可自由施法。自製簡化筆畫路徑；判定檢查起訖、方向、路徑與長度，屬描寫練習，不是通用手寫 OCR，也不是教育部標準字形認證。
 - 玩法參考 [中文召喚師](https://chinese-summon.pages.dev/)（timi每天工作室），原遊戲的程式、圖片、音檔及筆畫資料未取用。標準筆順可參考 [教育部筆順學習網](https://stroke-order.learningweb.moe.edu.tw/)。
@@ -32,3 +32,5 @@
 - 單元測試：`node tests/summon-rules.test.cjs`、`node tests/summon-workshop.test.cjs`。瀏覽器測試：先在本機以 8769 port 啟動靜態伺服器，再用可用的 Playwright 執行 `node tests/summon-browser-test.cjs`。可用 PLAYWRIGHT_MODULE、CHROME_PATH 指定已安裝的 Playwright 和 Chrome。
 
 - 工房瀏覽器驗收：`REX_TEST_URL=http://127.0.0.1:8777/ node tests/summon-workshop-browser.test.cjs`（沿用已安裝的 Playwright 與 Chrome）。
+
+- V36 戰鬥：沿用 Rex 原創海龍立繪作為陪伴角色，遊戲內水／火／木分別以水波、火焰、葉片護盾視覺攻擊。暗晶有 2 HP，水剋炎晶、火剋冰晶、木剋流晶，命中弱點造成 2 HP 傷害，其他攻擊 1 HP；效果僅為這個小遊戲的機制，不新增動畫正史。招式蓄力、龍前移、漢字飛行、命中與中英名稱皆可見。未增減 20 個原筆畫模板。

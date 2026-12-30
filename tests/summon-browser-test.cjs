@@ -40,13 +40,20 @@ try{
  assert.match(await f.locator('#status').innerText(),/差一點/);
  for(const [i,r] of rounds.entries()){
   assert.equal(await f.locator('#character').innerText(),r.element);
+  assert.equal(await f.locator('#weakness').innerText(),'弱點：'+r.element);
   for(const stroke of chars[r.element].strokes)await draw(stroke);
   await f.locator('#next').waitFor({state:'visible',timeout:3000});await f.locator('#next').click();
   for(let hit=0;hit<2+(i===2?1:0);hit++){
    assert.equal(await f.locator('#character').innerText(),r.action);
+   if(hit===0){await f.locator('#battle').scrollIntoViewIfNeeded();
+    if(i===0)await f.locator('#battle').evaluate(canvas=>{const stream=canvas.captureStream(24);const parts=[];const recorder=new MediaRecorder(stream,{mimeType:'video/webm'});window.__battleClip=new Promise(resolve=>{recorder.ondataavailable=e=>parts.push(e.data);recorder.onstop=async()=>resolve(Array.from(new Uint8Array(await new Blob(parts,{type:'video/webm'}).arrayBuffer())));});window.__stopBattleClip=()=>{recorder.stop();stream.getTracks().forEach(t=>t.stop());};recorder.start();});
+   }
    for(const stroke of chars[r.action].strokes)await draw(stroke);
-   if(i===0&&hit===0){await p.waitForTimeout(140);await f.locator('#battle').scrollIntoViewIfNeeded();await p.screenshot({path:'/tmp/rex-summon-rpg-cast.png'});}
-   await f.locator('#next').waitFor({state:'visible',timeout:5000});await f.locator('#next').click();
+   if(hit===0){await p.waitForTimeout(540);await f.locator('#battle').scrollIntoViewIfNeeded();await p.screenshot({path:'/tmp/rex-v36-'+r.id+'.png'});}
+
+   await f.locator('#next').waitFor({state:'visible',timeout:5000});assert.match(await f.locator('#battleFeedback').innerText(),/弱點命中！ −2 HP/);
+   if(i===0&&hit===0){await p.screenshot({path:'/tmp/rex-v36-impact.png'});const bytes=await f.locator('#battle').evaluate(async()=>{window.__stopBattleClip();return await window.__battleClip;});require('node:fs').writeFileSync('/tmp/rex-v36-battle.webm',Buffer.from(bytes));}
+   await f.locator('#next').click();
   }
  }
  await f.locator('#finish').waitFor({state:'visible'});
