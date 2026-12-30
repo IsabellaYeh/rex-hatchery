@@ -19,7 +19,7 @@ try{
  await p.waitForTimeout(1800);
  if(await p.locator('#ptlock').isVisible()){console.log('time lock',await p.locator('#ptlock').innerText());}
  await p.locator('#racb').click({timeout:5000});
- await p.getByRole('button',{name:'開始漢字召喚'}).click();
+ await p.getByRole('button',{name:'經典俯視戰鬥'}).click();
  const f=p.frameLocator('#racef');
  await f.locator('#character').waitFor();
  await p.waitForTimeout(350);
@@ -65,7 +65,7 @@ try{
  assert.deepEqual(next.summon.done,['water','fire','wood']);
  assert.ok(next.pearls>=old.pearls+12);
  assert.equal(old.dragons.length,1);assert.deepEqual(next.dragons.map(d=>[d.id,d.k,d.stage]),old.dragons.map(d=>[d.id,d.k,d.stage]));
- await p.locator('#racb').click();await p.getByRole('button',{name:'開始漢字召喚'}).click();
+ await p.locator('#racb').click();await p.getByRole('button',{name:'經典俯視戰鬥'}).click();
  await f.locator('#collection').waitFor();assert.match(await f.locator('#collection').innerText(),/20／20/);
  for(const ch of ['水','打','打']){for(const stroke of chars[ch].strokes)await draw(stroke);await f.locator('#next').waitFor({state:'visible',timeout:5000});await f.locator('#next').click();}
  await f.locator('#exit').click();await p.locator('#raceov').waitFor({state:'hidden'});

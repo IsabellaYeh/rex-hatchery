@@ -13,7 +13,7 @@ try{
  await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(2100);
  const readSave=()=>p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('rexlambo_hatchery_save_v1')).s));
  const old=await readSave();
- const launch=async()=>{await p.locator('#racb').click();await p.getByRole('button',{name:'開始漢字召喚'}).click();const frame=p.frameLocator('#racef');await frame.locator('#character').waitFor();await p.waitForTimeout(300);return frame;};
+ const launch=async()=>{await p.locator('#racb').click();await p.getByRole('button',{name:'經典俯視戰鬥'}).click();const frame=p.frameLocator('#racef');await frame.locator('#character').waitFor();await p.waitForTimeout(300);return frame;};
  let f=await launch();
  await f.locator('#workshopOpen').click();
  assert.ok(await p.frames().find(fr=>fr.url().includes('summon.html')).evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
