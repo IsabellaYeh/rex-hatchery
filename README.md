@@ -21,3 +21,11 @@
 - 部分場景、特效和按鈕用了 [Kenney](https://www.kenney.nl) 的素材（Fish Pack、Particle Pack、UI Pack、Tower Defense (top-down)），授權是 Creative Commons Zero（CC0 1.0），這裡寫出來表示感謝。
 - 音效是遊戲裡用程式即時合成的，沒有使用外部音檔。
 - 圖鑑裡深海生物的科學小知識還是草稿，請大人先確認。
+
+## 新任務：漢字召喚師（v33 試玩）
+- 任務選單第一張卡；水流之門、暖光熔窟、珊瑚守護陣共三道門。依筆順完成元素字，再寫動詞。
+- 五個繁體字（水、火、木、打、守），自製簡化筆畫路徑；判定檢查起訖、方向、路徑與長度，屬描寫練習，不是通用手寫 OCR，也不是教育部標準字形認證。
+- 玩法參考 [中文召喚師](https://chinese-summon.pages.dev/)（timi每天工作室），原遊戲的程式、圖片、音檔及筆畫資料未取用。標準筆順可參考 [教育部筆順學習網](https://stroke-order.learningweb.moe.edu.tw/)。
+- 每道門首次獎勵 4 珍珠（全關合計 12），重玩不重複領取；沿用既有存檔鍵、備份碼和時間休息機制。所有手寫路徑在畫面記憶體中處理，不傳輸、不保留。
+- 相關檔案：`summon.html`、`summon-ui.js`、`summon-rules.js`（任務入口及發獎在 `index.html`，離線快取在 `sw.js`）。
+- 單元測試：`node tests/summon-rules.test.cjs`。瀏覽器測試：先在本機以 8769 port 啟動靜態伺服器，再用可用的 Playwright 執行 `node tests/summon-browser-test.cjs`。可用 PLAYWRIGHT_MODULE、CHROME_PATH 指定已安裝的 Playwright 和 Chrome。

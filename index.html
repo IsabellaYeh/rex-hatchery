@@ -2063,6 +2063,7 @@ function renderModal(){if(!modal)return;const m=modal;if(typeof govModal==='func
   <h2 style="font-size:20px;margin-top:10px">🔄 元素換珍珠機</h2><p class="story">元素太多用不完嗎？${H.TRADE_IN} 個一樣的元素可以換 ${H.TRADE_OUT} 顆 🫧 珍珠。</p><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${H.TRADE_ELS.map(e=>{const E=H.EL[e],w=H.canTrade(S,e);return `<button class="big${w?' no':''}" data-tr="${e}" style="min-width:128px">${E.i}×${H.TRADE_IN} → 🫧${H.TRADE_OUT}<br><small>有 ${S.el[e]|0} 個</small></button>`;}).join('')}</div><div class="why" id="twhy"></div>
   <h2 style="font-size:20px;margin-top:10px">⭐ 龍之星 ${st}/${H.ALL_STARS}</h2><div class="track" style="--p:${(st/H.ALL_STARS).toFixed(3)}"><i></i></div><p class="story">再孵到一樣的龍，牠就多一顆星，每條龍最多 3 顆。</p>`;}
  else if(m.kind==='race'){const why=H.canRace(S),R0=S.race||{};if(typeof diffSel==='function')h+=diffSel();
+  h+=`<h2>✍️ 任務：漢字召喚師</h2><p class="story">寫對筆順，召喚元素的力量！和 Rex、Lambo 一起守護深海圖書館。</p><button class="big" data-act="summon">🐉 開始漢字召喚</button><p class="story">已解鎖卷軸 ${summonDone().length}/3</p>`;
   {const cw=H.canCity(S),cp=S.city?S.city.pop||0:0;h+=`<h2>🏙️ 海底城</h2><p class="story">在研究站外面規劃一座海底城：拉洋流路、劃住宅區和珊瑚農場，居民會自己搬進來。城越大，每分鐘送的珍珠越多。</p>${cw?`<p class="rcbig">🔒</p><p class="story" style="font-size:18px;font-weight:800">${cw}</p>`:`<button class="big" data-act="city">🏙️ ${S.city?'回到海底城':'開始蓋海底城'}</button><p class="story">人口 ${cp}・每分鐘送 ${H.cityPerMin(S)} 顆珍珠</p>`}<hr style="border:0;border-top:2px solid rgba(255,255,255,.15);margin:14px 0">`;}
   h+=`<h2>🏁 任務：海底競速</h2><p class="story">Rex 騎你養大的龍去比賽，Lambo 在旁邊幫忙。不管第幾名都有獎品帶回家！</p>`;
   if(why)h+=`<p class="rcbig">🔒</p><p class="story" style="font-size:19px;font-weight:800">${why}</p>`;
@@ -2155,6 +2156,7 @@ mod.addEventListener('click',ev=>{audio();const t=ev.target&&ev.target.closest&&
  if(a.sh&&H.D[a.sh]){if(!H.canShoot(S))goMission({type:'shoot',ride:a.sh},'shoot.html#mission=1&ride='+a.sh+'&diff=0');return;}
  if(a.sn&&H.D[a.sn]){if(!H.canSnake(S))goMission({type:'snake',ride:a.sn},'snake-v2.html#mission=1&ride='+a.sn);return;}
  if(a.act==='city'){if(!H.canCity(S))goMission({type:'city'},'city25.html#mission=1');return;}
+ if(a.act==='summon'){goMission({type:'summon'},'summon.html#mission=1');return;}
  if(a.act==='spit'){if(!H.canSpit(S))goMission({type:'spit'},'spit.html#mission=1');return;}
  if(a.act==='eggs'){if(!H.canEggs(S))goMission({type:'eggs'},'eggs-v2.html#mission=1');return;}
  if(a.br&&H.D[a.br]){if(!H.canBrawl(S)){const foe=H.brawlFoe(S,a.br);if(foe)goMission({type:'brawl',ride:a.br,foe},'brawl-v2.html#mission=1&p='+a.br+'&o='+foe);}return;}
@@ -2192,13 +2194,22 @@ $('racb').addEventListener('click',()=>{audio();open('race');});
 let racing=null,pending=null,cityDirty=false;
 function goRace(k){goMission({type:'race',k},'race.html#mission='+k+'&diff='+H.raceDiff(S));}
 function goLeague(hero,boss){if(H.canLeague(S)||!H.leagueHeroes(S).includes(hero))return;const ally=H.leagueAlly(S,hero,boss);goMission({type:'league',hero,boss},'boss.html#mission='+hero+'&ally='+ally+'&boss='+boss+'&won='+(S.league?S.league.won:0)+'&diff=0');}
+function summonDone(){return ['water','fire','wood'].filter(id=>S.summon&&Array.isArray(S.summon.done)&&S.summon.done.includes(id));}
 function goMission(r,url){close();if(['race','league','shoot','snake','spit','eggs','brawl','bub','rts'].includes(r.type)){r.diff=H.mdiff(S);url=url.replace(/&diff=\d/,'')+'&diff='+r.diff;} // v24：孩子自己選的任務難度
- racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city|lab|spit|disc|ship)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
+ racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city|lab|spit|disc|ship|summon)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
 $('racef').src=url;try{if(AC)AC.suspend();}catch(_){}}
 function endRace(){if(!racing)return;racing=null;$('raceov').hidden=true;$('racef').src='about:blank';try{if(AC&&snd)AC.resume();}catch(_){}last=0;lastPanel='';
  if(pending){const p=pending;pending=null;open(p.kind,p.rw);SFX.hatch();}store();}
 $('racex').addEventListener('click',()=>{if(typeof quitMission==='function')quitMission();else endRace();}); // v24：先請任務頁結算，撿到的東西帶回來
-window.addEventListener('message',ev=>{const d=ev.data;const SRC={ship:'rexship',disc:'rexdisc',lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',spit:'rexspit',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
+window.addEventListener('message',ev=>{const d=ev.data;const SRC={summon:'rexsummon',ship:'rexship',disc:'rexdisc',lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',spit:'rexspit',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
+ if(racing.type==='summon'){
+  if(ev.source!==f.contentWindow||(ev.origin!==location.origin && location.protocol!=='file:'))return;
+  if(d.type==='ready'){f.contentWindow.postMessage({src:'rexhatch',type:'init',done:summonDone(),art:{rex:URLS.rex_idle,lambo:URLS.lambo_idle,dragon:durl('rainbow_sea')}},location.origin==='null'?'*':location.origin);}
+  else if(d.type==='done'){const id=String(d.id||'');const ids=['water','fire','wood'];const done=summonDone();const i=ids.indexOf(id);let reward=0;
+   if(i>=0&&ids.slice(0,i).every(x=>done.includes(x))&&!done.includes(id)){S.summon={done:[...done,id]};S.pearls+=4;reward=4;store();cloudSave();}
+   f.contentWindow.postMessage({src:'rexhatch',type:'ack',id,done:summonDone(),reward},location.origin==='null'?'*':location.origin);}
+  else if(d.type==='exit'){endRace();cloudSave();}return;
+ }
  if(racing.type==='ship'){ // v23 星艦工廠：傳設計和自己設計的龍過去；飛完用同一份規則再檢查一次才給獎品
   if(d.type==='ready'){try{f.contentWindow.postMessage({src:'rexhatch',type:'init',ship:H.shipOf(S),genes:S.genes||[],disc:H.discOf(S),mdiff:H.mdiff?H.mdiff(S):1},'*');}catch(_){}}
   else if(d.type==='fly'||d.type==='asm'||d.type==='build'||d.type==='talk'){ // v25 星艦製造工廠：用同一份規則再檢查一次才給獎品
@@ -2902,7 +2913,7 @@ function speakRaw(t,lang){stop();try{const u=new W.SpeechSynthesisUtterance(clea
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script><!--/REXTTS-->
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/30-v32 web</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/30-v33 中文召喚測試</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
