@@ -2204,7 +2204,7 @@ $('racex').addEventListener('click',()=>{if(typeof quitMission==='function')quit
 window.addEventListener('message',ev=>{const d=ev.data;const SRC={summon:'rexsummon',ship:'rexship',disc:'rexdisc',lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',spit:'rexspit',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
  if(racing.type==='summon'){
   if(ev.source!==f.contentWindow||(ev.origin!==location.origin && location.protocol!=='file:'))return;
-  if(d.type==='ready'){f.contentWindow.postMessage({src:'rexhatch',type:'init',done:summonDone(),art:{rex:URLS.rex_idle,lambo:URLS.lambo_idle,dragon:durl('rainbow_sea')}},location.origin==='null'?'*':location.origin);}
+  if(d.type==='ready'){f.contentWindow.postMessage({src:'rexhatch',type:'init',done:summonDone(),art:{rex:URLS.rex_idle,lambo:URLS.lambo_idle,dragon:durl('rainbow_sea'),dragonFire:durl('sixteen_fin'),dragonWood:durl('ancient')}},location.origin==='null'?'*':location.origin);}
   else if(d.type==='done'){const id=String(d.id||'');const ids=['water','fire','wood'];const done=summonDone();const i=ids.indexOf(id);let reward=0;
    if(i>=0&&ids.slice(0,i).every(x=>done.includes(x))&&!done.includes(id)){S.summon={done:[...done,id]};S.pearls+=4;reward=4;store();cloudSave();}
    f.contentWindow.postMessage({src:'rexhatch',type:'ack',id,done:summonDone(),reward},location.origin==='null'?'*':location.origin);}
@@ -2913,7 +2913,7 @@ function speakRaw(t,lang){stop();try{const u=new W.SpeechSynthesisUtterance(clea
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script><!--/REXTTS-->
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/30-v33 中文召喚測試</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/30-v34 RPG召喚測試</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>

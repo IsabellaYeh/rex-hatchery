@@ -23,32 +23,35 @@ try{
  const f=p.frameLocator('#racef');
  await f.locator('#character').waitFor();
  await p.waitForTimeout(350);
- await p.screenshot({path:'/tmp/rex-summon-mobile-initial.png'});
+ await p.screenshot({path:'/tmp/rex-summon-rpg-initial.png'});
  const old=await p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('rexlambo_hatchery_save_v1')).s));
  const paper=f.locator('#paper');
  const cdp=await p.context().newCDPSession(p);
  async function draw(points){
-  const q=await paper.boundingBox();const cv=x=>[q.x+x[0]*q.width/100,q.y+x[1]*q.height/100];
+  await paper.scrollIntoViewIfNeeded();const q=await paper.boundingBox();const cv=x=>[q.x+x[0]*q.width/100,q.y+x[1]*q.height/100];
   const start=cv(points[0]);await p.mouse.move(...start);await p.mouse.down();
   for(const pt of sample(points,15).slice(1)){await p.mouse.move(...cv(pt));}
   await p.mouse.up();
  }
- const bb=await paper.boundingBox();const path=sample([...chars['水'].strokes[0]].reverse(),10).map(([x,y])=>({x:bb.x+x*bb.width/100,y:bb.y+y*bb.height/100}));
+ await paper.scrollIntoViewIfNeeded();const bb=await paper.boundingBox();const path=sample([...chars['水'].strokes[0]].reverse(),10).map(([x,y])=>({x:bb.x+x*bb.width/100,y:bb.y+y*bb.height/100}));
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[path[0]]});
  for(const q of path.slice(1))await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[q]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  assert.match(await f.locator('#status').innerText(),/差一點/);
- for(const r of rounds){
-  for(const ch of [r.element,r.action]){
-   assert.equal(await f.locator('#character').innerText(),ch);
-   for(const stroke of chars[ch].strokes)await draw(stroke);
-   await f.locator('#next').waitFor({state:'visible',timeout:3000});
-   await f.locator('#next').click();
+ for(const [i,r] of rounds.entries()){
+  assert.equal(await f.locator('#character').innerText(),r.element);
+  for(const stroke of chars[r.element].strokes)await draw(stroke);
+  await f.locator('#next').waitFor({state:'visible',timeout:3000});await f.locator('#next').click();
+  for(let hit=0;hit<2+(i===2?1:0);hit++){
+   assert.equal(await f.locator('#character').innerText(),r.action);
+   for(const stroke of chars[r.action].strokes)await draw(stroke);
+   if(i===0&&hit===0){await p.waitForTimeout(140);await f.locator('#battle').scrollIntoViewIfNeeded();await p.screenshot({path:'/tmp/rex-summon-rpg-cast.png'});}
+   await f.locator('#next').waitFor({state:'visible',timeout:5000});await f.locator('#next').click();
   }
  }
  await f.locator('#finish').waitFor({state:'visible'});
  assert.match(await f.locator('#finalReward').innerText(),/12/);
- await p.screenshot({path:'/tmp/rex-summon-mobile-finished.png'});
+ await p.screenshot({path:'/tmp/rex-summon-rpg-finished.png'});
  await f.locator('#home').click();
  await p.locator('#raceov').waitFor({state:'hidden'});
  const next=await p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('rexlambo_hatchery_save_v1')).s));
@@ -56,8 +59,8 @@ try{
  assert.ok(next.pearls>=old.pearls+12);
  assert.equal(old.dragons.length,1);assert.deepEqual(next.dragons.map(d=>[d.id,d.k,d.stage]),old.dragons.map(d=>[d.id,d.k,d.stage]));
  await p.locator('#racb').click();await p.getByRole('button',{name:'開始漢字召喚'}).click();
- await f.locator('#collection').waitFor();assert.match(await f.locator('#collection').innerText(),/3／3/);
- for(const ch of ['水','打']){for(const stroke of chars[ch].strokes)await draw(stroke);await f.locator('#next').waitFor({state:'visible'});await f.locator('#next').click();}
+ await f.locator('#collection').waitFor();assert.match(await f.locator('#collection').innerText(),/20／20/);
+ for(const ch of ['水','打','打']){for(const stroke of chars[ch].strokes)await draw(stroke);await f.locator('#next').waitFor({state:'visible',timeout:5000});await f.locator('#next').click();}
  await f.locator('#exit').click();await p.locator('#raceov').waitFor({state:'hidden'});
  const again=await p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('rexlambo_hatchery_save_v1')).s));
  assert.equal(again.pearls,next.pearls);
