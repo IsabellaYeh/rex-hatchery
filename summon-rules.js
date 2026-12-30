@@ -55,6 +55,33 @@ function check(expected,input){
  return errors.reduce((x,y)=>x+y,0)/errors.length<(e<20?6.5:10)&&Math.max(...errors)<20;
 }
 const path=p=>'M'+p.map(q=>q.join(',')).join(' L');
-const api={chars,rounds,loot,check,sample,path};
+const SPELL_MAX=8,baseGlyphs=['水','火','木','打','守'];
+function unlockedFor(done){return [...baseGlyphs,...loot.flatMap((list,i)=>Array.isArray(done)&&done.includes(rounds[i].id)?list:[])];}
+function spellClean(value,done){
+ if(!value||typeof value!=='object'||typeof value.name!=='string'||typeof value.en!=='string'||!Array.isArray(value.glyphs))return null;
+ const name=value.name.trim(),en=value.en.trim(),glyphs=value.glyphs;
+ if([...name].length<1||[...name].length>12||!/\p{Script=Han}/u.test(name)||!/^[\p{Script=Han}0-9 ・·！!_-]+$/u.test(name)||en.length<1||en.length>32||!/[A-Za-z]/.test(en)||!/^[A-Za-z0-9 .!'-]+$/.test(en)||glyphs.length<2||glyphs.length>3||!glyphs.every(ch=>typeof ch==='string'&&unlockedFor(done).includes(ch)))return null;
+ return {name,en,glyphs:[...glyphs]};
+}
+function spellsClean(list,done){
+ const result=[];if(!Array.isArray(list))return result;
+ for(const row of list.slice(0,64)){const clean=spellClean(row,done),id=row?.id;
+  if(clean&&typeof id==='string'&&/^s[1-8]$/.test(id)&&!result.some(s=>s.id===id||(s.name===clean.name||s.en.toLowerCase()===clean.en.toLowerCase())))result.push({id,...clean});
+  if(result.length>=SPELL_MAX)break;
+ }return result;
+}
+function changeSpells(list,done,req){
+ const spells=spellsClean(list,done);
+ if(!req||typeof req!=='object')return {spells,error:'沒有招式資料'};
+ if(req.op==='delete'){if(!spells.some(s=>s.id===req.id))return {spells,error:'找不到招式'};return {spells:spells.filter(s=>s.id!==req.id),error:''};}
+ if(req.op!=='save')return {spells,error:'無法辨識指令'};
+ const clean=spellClean(req.spell,done);if(!clean)return {spells,error:'請填入中英文招式名稱，並選擇 2～3 張已解鎖卷軸。'};
+ const edit=req.id?spells.find(s=>s.id===req.id):null;if(req.id&&!edit)return {spells,error:'找不到要編輯的招式'};
+ if(spells.some(s=>(s.name===clean.name||s.en.toLowerCase()===clean.en.toLowerCase())&&s.id!==req.id))return {spells,error:'招式名稱已使用，請換一個名字。'};
+ if(!edit&&spells.length>=SPELL_MAX)return {spells,error:'招式簿已滿（最多 8 招），可先刪除一招。'};
+ const id=edit?edit.id:Array.from({length:SPELL_MAX},(_,i)=>'s'+(i+1)).find(k=>!spells.some(s=>s.id===k));
+ const spell={id,...clean};return {spells:edit?spells.map(s=>s.id===id?spell:s):[...spells,spell],error:'',id};
+}
+const api={chars,rounds,loot,check,sample,path,SPELL_MAX,unlockedFor,spellClean,spellsClean,changeSpells};
 G.SUMMON=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

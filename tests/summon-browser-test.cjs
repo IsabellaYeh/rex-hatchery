@@ -8,7 +8,7 @@ try{
  const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>{window.__PT_DEFAULT_OFF=true;});
- await p.goto('http://127.0.0.1:8769/',{waitUntil:'domcontentloaded'});
+ await p.goto(process.env.REX_TEST_URL || 'http://127.0.0.1:8769/',{waitUntil:'domcontentloaded'});
  const fixture=await p.evaluate(()=>{const s=HATCH.newGame();s.pearls=50;s.inc[0]={k:'little_ancient',a:'water',b:'water',left:0,need:10};HATCH.hatch(s,0);HATCH.ptAdult(s,'off');return JSON.stringify({at:Date.now(),s:HATCH.save(s)});});
  assert.equal(JSON.parse(JSON.parse(fixture).s).dragons.length,1);
  await p.addInitScript(f=>{if(window===top&&!sessionStorage.getItem('summon-fixture-seeded')){localStorage.setItem('rexlambo_hatchery_save_v1',f);sessionStorage.setItem('summon-fixture-seeded','1');}},fixture);

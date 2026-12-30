@@ -212,6 +212,7 @@ button.chip{background:rgba(20,70,130,.85)}
 <div id="walkov" hidden><canvas id="wcv" aria-label="海底龍龍鎮"></canvas><div id="wtop"><button class="chip" id="wback">⬅️ 回研究站</button><span class="chip" id="wttl"></span><span id="wsp" style="flex:1"></span><span class="chip">🫧 <b id="wpl">0</b></span></div><button id="wl" aria-label="往左">◀</button><button id="wr" aria-label="往右">▶</button><div id="wbar"></div></div>
 <div id="raceov" hidden><iframe id="racef" title="任務關" allow="autoplay"></iframe><button id="racex" aria-label="回孵龍站">✕ 回孵龍站</button></div>
 <div class="modal" id="mod"><div class="card" id="mcard"></div></div>
+<script src="summon-rules.js"></script>
 <script>
 /* Kenney 素材（CC0，www.kenney.nl），自動產生，請改 prep_kit.py */
 (typeof window!=='undefined'?window:globalThis).KENNEY_KIT={
@@ -2195,6 +2196,7 @@ let racing=null,pending=null,cityDirty=false;
 function goRace(k){goMission({type:'race',k},'race.html#mission='+k+'&diff='+H.raceDiff(S));}
 function goLeague(hero,boss){if(H.canLeague(S)||!H.leagueHeroes(S).includes(hero))return;const ally=H.leagueAlly(S,hero,boss);goMission({type:'league',hero,boss},'boss.html#mission='+hero+'&ally='+ally+'&boss='+boss+'&won='+(S.league?S.league.won:0)+'&diff=0');}
 function summonDone(){return ['water','fire','wood'].filter(id=>S.summon&&Array.isArray(S.summon.done)&&S.summon.done.includes(id));}
+function summonSpells(){return window.SUMMON?.spellsClean(S.summon?.spells,summonDone())||[];}
 function goMission(r,url){close();if(['race','league','shoot','snake','spit','eggs','brawl','bub','rts'].includes(r.type)){r.diff=H.mdiff(S);url=url.replace(/&diff=\d/,'')+'&diff='+r.diff;} // v24：孩子自己選的任務難度
  racing=r;$('raceov').hidden=false;$('racex').hidden=/^(rts|brawl|city|lab|spit|disc|ship|summon)/.test(url); // 這三關自己有回孵龍站按鈕，大按鈕會擋到它們上面的列
 $('racef').src=url;try{if(AC)AC.suspend();}catch(_){}}
@@ -2204,10 +2206,11 @@ $('racex').addEventListener('click',()=>{if(typeof quitMission==='function')quit
 window.addEventListener('message',ev=>{const d=ev.data;const SRC={summon:'rexsummon',ship:'rexship',disc:'rexdisc',lab:'rexlab',race:'rexrace',league:'rexboss',rts:'rexrts',sea:'rexsea',shoot:'rexshoot',bub:'rexbubble',brawl:'rexbrawl',snake:'rexsnake',eggs:'rexeggs',spit:'rexspit',city:'rexcity'};if(!racing||!d||d.src!==SRC[racing.type])return;const f=$('racef');if(f.contentWindow&&ev.source&&ev.source!==f.contentWindow)return;
  if(racing.type==='summon'){
   if(ev.source!==f.contentWindow||(ev.origin!==location.origin && location.protocol!=='file:'))return;
-  if(d.type==='ready'){f.contentWindow.postMessage({src:'rexhatch',type:'init',done:summonDone(),art:{rex:URLS.rex_idle,lambo:URLS.lambo_idle,dragon:durl('rainbow_sea'),dragonFire:durl('sixteen_fin'),dragonWood:durl('ancient')}},location.origin==='null'?'*':location.origin);}
+  if(d.type==='ready'){f.contentWindow.postMessage({src:'rexhatch',type:'init',done:summonDone(),spells:summonSpells(),art:{rex:URLS.rex_idle,lambo:URLS.lambo_idle,dragon:durl('rainbow_sea'),dragonFire:durl('sixteen_fin'),dragonWood:durl('ancient')}},location.origin==='null'?'*':location.origin);}
   else if(d.type==='done'){const id=String(d.id||'');const ids=['water','fire','wood'];const done=summonDone();const i=ids.indexOf(id);let reward=0;
-   if(i>=0&&ids.slice(0,i).every(x=>done.includes(x))&&!done.includes(id)){S.summon={done:[...done,id]};S.pearls+=4;reward=4;store();cloudSave();}
+   if(i>=0&&ids.slice(0,i).every(x=>done.includes(x))&&!done.includes(id)){S.summon={done:[...done,id],spells:summonSpells()};S.pearls+=4;reward=4;store();cloudSave();}
    f.contentWindow.postMessage({src:'rexhatch',type:'ack',id,done:summonDone(),reward},location.origin==='null'?'*':location.origin);}
+  else if(d.type==='spell-change'&&window.SUMMON){const result=SUMMON.changeSpells(summonSpells(),summonDone(),d.request);if(!result.error){S.summon={done:summonDone(),spells:result.spells};store();cloudSave();}f.contentWindow.postMessage({src:'rexhatch',type:'spell-ack',requestId:d.requestId,...result},location.origin==='null'?'*':location.origin);}
   else if(d.type==='exit'){endRace();cloudSave();}return;
  }
  if(racing.type==='ship'){ // v23 星艦工廠：傳設計和自己設計的龍過去；飛完用同一份規則再檢查一次才給獎品
@@ -2913,7 +2916,7 @@ function speakRaw(t,lang){stop();try{const u=new W.SpeechSynthesisUtterance(clea
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script><!--/REXTTS-->
-<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/30-v34 RPG召喚測試</div>
+<div style="position:fixed;left:4px;bottom:2px;font:11px system-ui;opacity:.45;color:#fff;pointer-events:none;z-index:50">12/30-v35 招式工房測試</div>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
