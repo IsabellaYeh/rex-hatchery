@@ -2120,7 +2120,7 @@ function renderModal(){if(!modal)return;const m=modal;if(typeof govModal==='func
   <button class="big alt" data-act="bcopy">📋 複製備份碼</button><div class="why" id="bmsg"></div>
   <h2 style="font-size:20px;margin-top:12px">讀回備份</h2><p class="story">把之前存的備份碼貼在下面。讀回後，現在這台裝置的進度會被換掉。</p>
   <textarea id="bin" rows="4" style="width:100%;font:16px/1.3 monospace;border-radius:12px;padding:8px;background:#021431;color:#fff;border:2px solid var(--line)" placeholder="貼上備份碼"></textarea>
-  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 12/30-v32（網頁版）</p>`;}
+  <button class="big" data-act="bload">${m.confirm?'確定要換成這個存檔嗎？再按一次':'⬇ 讀回這個存檔'}</button><div class="why" id="bwhy2">${m.err||''}</div><p class="note" style="opacity:.6">版本 01/01-v40（網頁版）</p>`;}
  else if(m.kind==='lreward'){const rw=m.arg,bn=H.D[rw.boss].n,hold=rw.lv===4;
   const parts=[`<span>+${rw.pearls} 🫧</span>`,...Object.keys(rw.el).map(e=>`<span>+${rw.el[e]} ${H.EL[e].i}</span>`)];
   if(rw.joined)parts.push(`<span class="new">${bn} 成為夥伴！</span>`);for(const t of rw.deco)parts.push(`<span class="new">新裝飾：${H.DECO[t].n}</span>`);
