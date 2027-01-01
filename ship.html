@@ -1994,7 +1994,11 @@ SCR.fsel={say:()=>'星艦試飛中心。選一個任務和駕駛方式。降落�
   const ctx=U.CTX();H.SF_MISSION.forEach((M,i)=>{const x=12+(i%2)*444,y=74+Math.floor(i/2)*162,open=H.flyOpen(ctx,M.k,U.ALL),done=U.SH.fly&&U.SH.fly[M.k],on=FSEL===M.k;
    btn(x,y,436,154,'',()=>{if(!open){SFX.no();const A=H.missionOf(M.after);popup('🔒 '+M.n,'要先完成「'+A.n+'」。',[['好',null]]);return;}FSEL=M.k;SFX.pick();auto(M.n+'。'+M.t);},{on,id:'mission_'+M.k});
    cx.globalAlpha=open?1:.45;txt(M.i,x+40,y+46,38,'#fff','center');txtF(M.n,x+80,y+24,240,17,'#fff');txt(done?'✅ 完成過':open?'':'🔒',x+424,y+24,13,'#9df5c4','right');
-   para(M.t,x+80,y+50,330,12,'#cfe6ff',16,false,3);cx.globalAlpha=1;if(open){const r=H.flyReady(ctx,M.k,D(),U.GENES,U.ALL);txtF(r.ok?'✅ 這艘船可以出發':'⚠️ '+r.why,x+16,y+132,404,12,r.ok?'#9df5c4':'#ffd0a0');}});
+   para(M.t,x+80,y+50,330,12,'#cfe6ff',16,false,3);cx.globalAlpha=1;if(open){const r=H.flyReady(ctx,M.k,D(),U.GENES,U.ALL);
+   // Canvas 不會自動換行；固定卡片內側 390px、預留三行，避免溢到相鄰卡片。
+   // 過長原因在選中的下方完整說明仍可讀取，原判定及點擊區不變。
+   if(r.ok)txt('✅ 這艘船可以出發',x+16,y+132,12,'#9df5c4');
+   else para('⚠️ '+r.why,x+16,y+104,390,12,'#ffd0a0',14,true,3);}});
   txt('駕駛方式：',20,412,15,'#fff');DRIVE.forEach(([i2,n,tt],j)=>btn(110+j*186,394,180,40,i2+' '+n,()=>{U.SH.drive=j;U.dirty();SFX.tap();auto(n+'。'+tt);},{on:(U.SH.drive|0)===j,sz:15,id:'drive_'+j}));
   txtF(DRIVE[U.SH.drive|0][2],20,452,560,13,'#cfe6ff');
   const r=H.flyReady(ctx,FSEL,D(),U.GENES,U.ALL);const M=H.missionOf(FSEL);
@@ -2484,7 +2488,7 @@ U.levels={enterLevel,leave,isOpen,nDone};
 })();
 
 </script>
-<div style="position:fixed;left:6px;bottom:2px;font-size:11px;opacity:.5;z-index:4;pointer-events:none">ship v2 · 12/30-v32</div>
+<div style="position:fixed;left:6px;bottom:2px;font-size:11px;opacity:.5;z-index:4;pointer-events:none">ship v2 · 01/01-v40</div>
 <!--REXTTS--><script>window.REXTTS_CFG={"sel": [".ov .box > h2"]};
 // 🔊 念給 Rex 聽（v22）：每一頁共用。照 window.REXTTS_CFG 找說明文字，在前面放一顆 🔊，按下去用 zh-TW 念（英文單字用 en-US）。
 // 不改玩法、不碰存檔；沒有 speechSynthesis 時什麼都不做（按鈕也不出現）。
